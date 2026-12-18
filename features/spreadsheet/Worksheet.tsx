@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import type { CellValue, Sheet } from "./workbook";
+import { parseCellInput, type CellAlignment, type CellValue, type Sheet } from "./workbook";
 
 type CellPosition = { rowIndex: number; columnIndex: number };
 type CellEdit = CellPosition & { draft: string };
@@ -13,6 +13,11 @@ type WorksheetProps = {
 
 const cellClass = "relative block h-[24px] w-[72px] border-0 bg-transparent text-[#111]";
 const selectionClass = "z-1 outline-2 outline-offset-0 outline-worksheet-selection";
+const alignmentClasses: Record<CellAlignment, string> = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
 
 export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
   const columns = sheet.cells[0] ?? [];
@@ -49,7 +54,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
 
     restoreFocus.current = returnFocus;
     if (commit) {
-      onCellChange(edit.rowIndex, edit.columnIndex, edit.draft === "" ? null : edit.draft);
+      onCellChange(edit.rowIndex, edit.columnIndex, parseCellInput(edit.draft));
     }
     setEdit(null);
   }
@@ -70,12 +75,13 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
         {sheet.cells.map((row, rowIndex) => (
           <tr key={rowIndex}>
             <th scope="row">{rowIndex + 1}</th>
-            {row.map((value, columnIndex) => {
+            {row.map(({ value, alignment }, columnIndex) => {
               const isSelected =
                 selectedCell.rowIndex === rowIndex &&
                 selectedCell.columnIndex === columnIndex;
               const address = `${String.fromCharCode(65 + columnIndex)}${rowIndex + 1}`;
               const displayValue = value === null ? "" : String(value);
+              const alignedCellClass = `${cellClass} ${alignmentClasses[alignment]}`;
               const cellEdit = edit?.rowIndex === rowIndex && edit.columnIndex === columnIndex
                 ? edit
                 : null;
@@ -99,7 +105,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                           finishEdit(event.key === "Enter", true);
                         }
                       }}
-                      className={`${cellClass} ${selectionClass}`}
+                      className={`${alignedCellClass} ${selectionClass}`}
                     />
                   ) : (
                     <button
@@ -125,7 +131,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                           startEdit(rowIndex, columnIndex, event.key);
                         }
                       }}
-                      className={`${cellClass} truncate${isSelected ? ` ${selectionClass}` : ""}`}
+                      className={`${alignedCellClass} truncate${isSelected ? ` ${selectionClass}` : ""}`}
                     >
                       {displayValue}
                     </button>
