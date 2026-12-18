@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
-import { parseCellInput, type CellAlignment, type CellValue, type Sheet } from "./workbook";
+import { useCallback, useRef, useState, type ClipboardEvent } from "react";
+import { copyCells, readClipboardCells } from "./clipboard";
+import { canPasteCells, parseCellInput, type Cell, type CellAlignment, type CellValue, type Sheet } from "./workbook";
 
 type CellPosition = { rowIndex: number; columnIndex: number };
 type CellSelection =
@@ -9,10 +10,12 @@ type CellSelection =
   | { kind: "range"; anchor: CellPosition; extent: CellPosition };
 type SelectionState = { selection: CellSelection; activeCell: CellPosition };
 type CellEdit = CellPosition & { draft: string };
+type CellBounds = { firstRow: number; lastRow: number; firstColumn: number; lastColumn: number };
 
 type WorksheetProps = {
   sheet: Sheet;
   onCellChange: (rowIndex: number, columnIndex: number, value: CellValue) => void;
+  onPasteCells: (rowIndex: number, columnIndex: number, block: Cell[][]) => void;
 };
 
 const cellClass = "absolute inset-0 block h-full w-full border-0 bg-transparent px-px whitespace-pre text-[#111] focus:outline-none";
@@ -39,13 +42,27 @@ function createSelectionState(
   return { selection, activeCell };
 }
 
-export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
+function outlineEdges(bounds: CellBounds, rowIndex: number, columnIndex: number): string {
+  const { firstRow, lastRow, firstColumn, lastColumn } = bounds;
+  if (rowIndex < firstRow || rowIndex > lastRow || columnIndex < firstColumn || columnIndex > lastColumn) return "";
+
+  return [
+    rowIndex === firstRow && "border-t-2",
+    rowIndex === lastRow && "border-b-2",
+    columnIndex === firstColumn && "border-l-2",
+    columnIndex === lastColumn && "border-r-2",
+  ].filter(Boolean).join(" ");
+}
+
+export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps) {
   const columns = sheet.cells[0] ?? [];
 
   const [{ selection, activeCell }, setSelectionState] = useState(() =>
     createSelectionState({ kind: "cell", cell: { rowIndex: 0, columnIndex: 0 } }),
   );
   const [edit, setEdit] = useState<CellEdit | null>(null);
+  const [copiedRange, setCopiedRange] = useState<CellBounds | null>(null);
+  const [pasteMessage, setPasteMessage] = useState("");
   const restoreFocus = useRef(false);
   const selectionStart = selection.kind === "cell" ? selection.cell : selection.anchor;
   const selectionEnd = selection.kind === "cell" ? selection.cell : selection.extent;
@@ -53,6 +70,10 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
   const lastRow = Math.max(selectionStart.rowIndex, selectionEnd.rowIndex);
   const firstColumn = Math.min(selectionStart.columnIndex, selectionEnd.columnIndex);
   const lastColumn = Math.max(selectionStart.columnIndex, selectionEnd.columnIndex);
+  const selectionBounds = { firstRow, lastRow, firstColumn, lastColumn };
+  const selectionIsCopied =
+    copiedRange?.firstRow === firstRow && copiedRange.lastRow === lastRow &&
+    copiedRange.firstColumn === firstColumn && copiedRange.lastColumn === lastColumn;
 
   const focusEditor = useCallback((input: HTMLInputElement | null) => {
     if (input) {
@@ -70,6 +91,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
   }, []);
 
   function selectCell(rowIndex: number, columnIndex: number) {
+    setPasteMessage("");
     setSelectionState(createSelectionState({ kind: "cell", cell: { rowIndex, columnIndex } }));
   }
 
@@ -114,141 +136,179 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
     setSelectionState(createSelectionState(nextSelection, activeCell));
   }
 
+  function handleCopy(event: ClipboardEvent<HTMLTableElement>) {
+    if (edit) return;
+
+    const block = sheet.cells.slice(firstRow, lastRow + 1).map((row) => row.slice(firstColumn, lastColumn + 1));
+    if (!block[0]?.length) return;
+
+    copyCells(event.clipboardData, block);
+    event.preventDefault();
+    setCopiedRange(selectionBounds);
+  }
+
+  function handlePaste(event: ClipboardEvent<HTMLTableElement>) {
+    if (edit) return;
+
+    const block = readClipboardCells(event.clipboardData);
+    if (!block) return;
+    event.preventDefault();
+
+    const { rowIndex, columnIndex } = activeCell;
+    if (!canPasteCells(sheet, rowIndex, columnIndex, block)) {
+      setPasteMessage("The copied cells do not fit at this location.");
+      return;
+    }
+
+    setPasteMessage("");
+    onPasteCells(rowIndex, columnIndex, block);
+  }
+
   return (
-    <table aria-label="Worksheet" className="w-max border-collapse">
-      <thead>
-        <tr>
-          <td />
-          {columns.map((_, columnIndex) => (
-            <th key={columnIndex} scope="col" className="text-center">
-              {String.fromCharCode(65 + columnIndex)}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {sheet.cells.map((row, rowIndex) => (
-          <tr key={rowIndex}>
-            <th scope="row">{rowIndex + 1}</th>
-            {row.map(({ value, alignment }, columnIndex) => {
-              const isActive = activeCell.rowIndex === rowIndex && activeCell.columnIndex === columnIndex;
-              const isSelected =
-                rowIndex >= firstRow && rowIndex <= lastRow &&
-                columnIndex >= firstColumn && columnIndex <= lastColumn;
-              const outlineEdges = isSelected ? [
-                rowIndex === firstRow && "border-t-2",
-                rowIndex === lastRow && "border-b-2",
-                columnIndex === firstColumn && "border-l-2",
-                columnIndex === lastColumn && "border-r-2",
-              ].filter(Boolean).join(" ") : "";
-              const address = `${String.fromCharCode(65 + columnIndex)}${rowIndex + 1}`;
-              const displayValue = value === null ? "" : String(value);
-              const alignedCellClass = `${cellClass} ${alignmentClasses[alignment]}`;
-              const cellEdit = edit?.rowIndex === rowIndex && edit.columnIndex === columnIndex
-                ? edit
-                : null;
-
-              return (
-                <td
-                  key={columnIndex}
-                  className={`border border-[#aaa] p-0${isSelected && !isActive ? " bg-gray-200" : ""}`}
-                >
-                  <div className="relative">
-                    {outlineEdges && (
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute -inset-0.5 z-1 border-worksheet-selection ${outlineEdges}`}
-                      />
-                    )}
-                    <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
-                      {cellEdit?.draft ?? displayValue}
-                    </span>
-                    {cellEdit ? (
-                      <input
-                        ref={focusEditor}
-                        type="text"
-                        aria-label={`Edit ${address}`}
-                        value={cellEdit.draft}
-                        onChange={(event) => setEdit({ ...cellEdit, draft: event.target.value })}
-                        onBlur={() => {
-                          if (!restoreFocus.current) finishEdit(true, false);
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.nativeEvent.isComposing) return;
-                          const direction = arrowDirections.get(event.key);
-                          if (direction) {
-                            event.preventDefault();
-                            if (event.shiftKey) extendSelection(direction);
-                            else moveSelection(rowIndex, columnIndex, direction);
-                          } else if (event.key === "Enter") {
-                            event.preventDefault();
-                            const moved = moveSelection(rowIndex, columnIndex, event.shiftKey ? up : down);
-                            if (!moved) finishEdit(true, true);
-                          } else if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
-                            if (moveSelection(rowIndex, columnIndex, event.shiftKey ? left : right)) {
-                              event.preventDefault();
-                            }
-                          } else if (event.key === "Escape") {
-                            event.preventDefault();
-                            finishEdit(false, true);
-                          }
-                        }}
-                        className={alignedCellClass}
-                      />
-                    ) : (
-                      <button
-                        ref={isActive ? focusSelectedCell : undefined}
-                        type="button"
-                        tabIndex={isActive ? 0 : -1}
-                        aria-label={`${address}, ${value === null ? "blank" : displayValue}`}
-                        aria-pressed={isSelected}
-                        onClick={(event) => {
-                          selectCell(rowIndex, columnIndex);
-                          event.currentTarget.focus();
-                        }}
-                        onDoubleClick={() => startEdit(rowIndex, columnIndex, displayValue)}
-                        onKeyDown={(event) => {
-                          if (
-                            !isActive || event.ctrlKey || event.metaKey || event.altKey ||
-                            event.nativeEvent.isComposing
-                          ) {
-                            return;
-                          }
-
-                          if (event.key === "Tab") {
-                            if (moveSelection(rowIndex, columnIndex, event.shiftKey ? left : right)) {
-                              event.preventDefault();
-                            }
-                            return;
-                          }
-
-                          const direction = event.key === "Enter"
-                            ? (event.shiftKey ? up : down)
-                            : arrowDirections.get(event.key);
-                          if (direction) {
-                            event.preventDefault();
-                            if (event.shiftKey && event.key !== "Enter") extendSelection(direction);
-                            else moveSelection(rowIndex, columnIndex, direction);
-                            return;
-                          }
-
-                          if (event.key === "Backspace" || Array.from(event.key).length === 1) {
-                            event.preventDefault();
-                            startEdit(rowIndex, columnIndex, event.key === "Backspace" ? "" : event.key);
-                          }
-                        }}
-                        className={alignedCellClass}
-                      >
-                        {displayValue}
-                      </button>
-                    )}
-                  </div>
-                </td>
-              );
-            })}
+    <>
+      <table aria-label="Worksheet" className="w-max border-collapse" onCopy={handleCopy} onPaste={handlePaste}>
+        <thead>
+          <tr>
+            <td />
+            {columns.map((_, columnIndex) => (
+              <th key={columnIndex} scope="col" className="text-center">
+                {String.fromCharCode(65 + columnIndex)}
+              </th>
+            ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {sheet.cells.map((row, rowIndex) => (
+            <tr key={rowIndex}>
+              <th scope="row">{rowIndex + 1}</th>
+              {row.map(({ value, alignment }, columnIndex) => {
+                const isActive = activeCell.rowIndex === rowIndex && activeCell.columnIndex === columnIndex;
+                const isSelected =
+                  rowIndex >= firstRow && rowIndex <= lastRow &&
+                  columnIndex >= firstColumn && columnIndex <= lastColumn;
+                const selectedEdges = selectionIsCopied ? "" : outlineEdges(selectionBounds, rowIndex, columnIndex);
+                const copiedEdges = copiedRange ? outlineEdges(copiedRange, rowIndex, columnIndex) : "";
+                const address = `${String.fromCharCode(65 + columnIndex)}${rowIndex + 1}`;
+                const displayValue = value === null ? "" : String(value);
+                const alignedCellClass = `${cellClass} ${alignmentClasses[alignment]}`;
+                const cellEdit = edit?.rowIndex === rowIndex && edit.columnIndex === columnIndex
+                  ? edit
+                  : null;
+
+                return (
+                  <td
+                    key={columnIndex}
+                    className={`border border-[#aaa] p-0${isSelected && !isActive ? " bg-gray-200" : ""}`}
+                  >
+                    <div className="relative">
+                      {selectedEdges && (
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute -inset-0.5 z-1 border-worksheet-selection ${selectedEdges}`}
+                        />
+                      )}
+                      {copiedEdges && (
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute -inset-1 z-2 border-dashed border-worksheet-selection ${copiedEdges}`}
+                        />
+                      )}
+                      <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
+                        {cellEdit?.draft ?? displayValue}
+                      </span>
+                      {cellEdit ? (
+                        <input
+                          ref={focusEditor}
+                          type="text"
+                          aria-label={`Edit ${address}`}
+                          value={cellEdit.draft}
+                          onChange={(event) => setEdit({ ...cellEdit, draft: event.target.value })}
+                          onBlur={() => {
+                            if (!restoreFocus.current) finishEdit(true, false);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.nativeEvent.isComposing) return;
+                            const direction = arrowDirections.get(event.key);
+                            if (direction) {
+                              event.preventDefault();
+                              if (event.shiftKey) extendSelection(direction);
+                              else moveSelection(rowIndex, columnIndex, direction);
+                            } else if (event.key === "Enter") {
+                              event.preventDefault();
+                              const moved = moveSelection(rowIndex, columnIndex, event.shiftKey ? up : down);
+                              if (!moved) finishEdit(true, true);
+                            } else if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                              if (moveSelection(rowIndex, columnIndex, event.shiftKey ? left : right)) {
+                                event.preventDefault();
+                              }
+                            } else if (event.key === "Escape") {
+                              event.preventDefault();
+                              finishEdit(false, true);
+                            }
+                          }}
+                          className={alignedCellClass}
+                        />
+                      ) : (
+                        <button
+                          ref={isActive ? focusSelectedCell : undefined}
+                          type="button"
+                          tabIndex={isActive ? 0 : -1}
+                          aria-label={`${address}, ${value === null ? "blank" : displayValue}`}
+                          aria-pressed={isSelected}
+                          onClick={(event) => {
+                            selectCell(rowIndex, columnIndex);
+                            event.currentTarget.focus();
+                          }}
+                          onDoubleClick={() => startEdit(rowIndex, columnIndex, displayValue)}
+                          onKeyDown={(event) => {
+                            if (
+                              !isActive || event.ctrlKey || event.metaKey || event.altKey ||
+                              event.nativeEvent.isComposing
+                            ) {
+                              return;
+                            }
+
+                            if (event.key === "Tab") {
+                              if (moveSelection(rowIndex, columnIndex, event.shiftKey ? left : right)) {
+                                event.preventDefault();
+                              }
+                              return;
+                            }
+
+                            if (event.key === "Escape") {
+                              setCopiedRange(null);
+                              return;
+                            }
+
+                            const direction = event.key === "Enter"
+                              ? (event.shiftKey ? up : down)
+                              : arrowDirections.get(event.key);
+                            if (direction) {
+                              event.preventDefault();
+                              if (event.shiftKey && event.key !== "Enter") extendSelection(direction);
+                              else moveSelection(rowIndex, columnIndex, direction);
+                              return;
+                            }
+
+                            if (event.key === "Backspace" || Array.from(event.key).length === 1) {
+                              event.preventDefault();
+                              startEdit(rowIndex, columnIndex, event.key === "Backspace" ? "" : event.key);
+                            }
+                          }}
+                          className={`${alignedCellClass} overflow-hidden`}
+                        >
+                          {displayValue}
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p role="status">{pasteMessage}</p>
+    </>
   );
 }

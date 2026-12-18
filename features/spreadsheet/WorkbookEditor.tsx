@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Worksheet } from "./Worksheet";
-import { createSheet, updateCell, type Workbook } from "./workbook";
+import { createSheet, pasteCells, updateCell, type Workbook } from "./workbook";
 
 export function WorkbookEditor() {
   const [workbook, setWorkbook] = useState<Workbook>(() => ({
@@ -14,6 +14,9 @@ export function WorkbookEditor() {
       sheet={workbook.sheets[0]}
       onCellChange={(rowIndex, columnIndex, value) => {
         setWorkbook((current) => updateCell(current, 0, rowIndex, columnIndex, value));
+      }}
+      onPasteCells={(rowIndex, columnIndex, block) => {
+        setWorkbook((current) => pasteCells(current, 0, rowIndex, columnIndex, block));
       }}
     />
   );
