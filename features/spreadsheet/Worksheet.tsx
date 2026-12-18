@@ -7,6 +7,7 @@ type CellPosition = { rowIndex: number; columnIndex: number };
 type CellSelection =
   | { kind: "cell"; cell: CellPosition }
   | { kind: "range"; anchor: CellPosition; extent: CellPosition };
+type SelectionState = { selection: CellSelection; activeCell: CellPosition };
 type CellEdit = CellPosition & { draft: string };
 
 type WorksheetProps = {
@@ -32,21 +33,27 @@ const arrowDirections = new Map<string, CellPosition>([
   ["ArrowRight", right],
 ]);
 
+function createSelectionState(
+  selection: CellSelection,
+  activeCell = selection.kind === "cell" ? selection.cell : selection.anchor,
+): SelectionState {
+  return { selection, activeCell };
+}
+
 export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
   const columns = sheet.cells[0] ?? [];
 
-  const [selection, setSelection] = useState<CellSelection>({
-    kind: "cell",
-    cell: { rowIndex: 0, columnIndex: 0 },
-  });
+  const [{ selection, activeCell }, setSelectionState] = useState(() =>
+    createSelectionState({ kind: "cell", cell: { rowIndex: 0, columnIndex: 0 } }),
+  );
   const [edit, setEdit] = useState<CellEdit | null>(null);
   const restoreFocus = useRef(false);
-  const activeCell = selection.kind === "cell" ? selection.cell : selection.anchor;
+  const selectionStart = selection.kind === "cell" ? selection.cell : selection.anchor;
   const selectionEnd = selection.kind === "cell" ? selection.cell : selection.extent;
-  const firstRow = Math.min(activeCell.rowIndex, selectionEnd.rowIndex);
-  const lastRow = Math.max(activeCell.rowIndex, selectionEnd.rowIndex);
-  const firstColumn = Math.min(activeCell.columnIndex, selectionEnd.columnIndex);
-  const lastColumn = Math.max(activeCell.columnIndex, selectionEnd.columnIndex);
+  const firstRow = Math.min(selectionStart.rowIndex, selectionEnd.rowIndex);
+  const lastRow = Math.max(selectionStart.rowIndex, selectionEnd.rowIndex);
+  const firstColumn = Math.min(selectionStart.columnIndex, selectionEnd.columnIndex);
+  const lastColumn = Math.max(selectionStart.columnIndex, selectionEnd.columnIndex);
 
   const focusEditor = useCallback((input: HTMLInputElement | null) => {
     if (input) {
@@ -64,7 +71,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
   }, []);
 
   function selectCell(rowIndex: number, columnIndex: number) {
-    setSelection({ kind: "cell", cell: { rowIndex, columnIndex } });
+    setSelectionState(createSelectionState({ kind: "cell", cell: { rowIndex, columnIndex } }));
   }
 
   function startEdit(rowIndex: number, columnIndex: number, draft: string) {
