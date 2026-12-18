@@ -1,15 +1,58 @@
 "use client";
 
-import { useState } from "react";
-import type { Sheet } from "./workbook";
+import { useCallback, useRef, useState } from "react";
+import type { CellValue, Sheet } from "./workbook";
 
-export function Worksheet({ sheet }: { sheet: Sheet }) {
+type CellPosition = { rowIndex: number; columnIndex: number };
+type CellEdit = CellPosition & { draft: string };
+
+type WorksheetProps = {
+  sheet: Sheet;
+  onCellChange: (rowIndex: number, columnIndex: number, value: CellValue) => void;
+};
+
+const cellClass = "relative block h-[24px] w-[72px] border-0 bg-transparent text-[#111]";
+const selectionClass = "z-1 outline-2 outline-offset-0 outline-worksheet-selection";
+
+export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
   const columns = sheet.cells[0] ?? [];
 
-  const [selectedCell, setSelectedCell] = useState({
+  const [selectedCell, setSelectedCell] = useState<CellPosition>({
     rowIndex: 0,
     columnIndex: 0,
   });
+  const [edit, setEdit] = useState<CellEdit | null>(null);
+  const restoreFocus = useRef(false);
+
+  const focusEditor = useCallback((input: HTMLInputElement | null) => {
+    if (input) {
+      input.focus();
+      const end = input.value.length;
+      input.setSelectionRange(end, end);
+    }
+  }, []);
+
+  const focusCellAfterEdit = useCallback((button: HTMLButtonElement | null) => {
+    if (button && restoreFocus.current) {
+      restoreFocus.current = false;
+      button.focus();
+    }
+  }, []);
+
+  function startEdit(rowIndex: number, columnIndex: number, draft: string) {
+    setSelectedCell({ rowIndex, columnIndex });
+    setEdit({ rowIndex, columnIndex, draft });
+  }
+
+  function finishEdit(commit: boolean, returnFocus: boolean) {
+    if (!edit) return;
+
+    restoreFocus.current = returnFocus;
+    if (commit) {
+      onCellChange(edit.rowIndex, edit.columnIndex, edit.draft === "" ? null : edit.draft);
+    }
+    setEdit(null);
+  }
 
   return (
     <table aria-label="Worksheet" className="border-collapse">
@@ -33,18 +76,60 @@ export function Worksheet({ sheet }: { sheet: Sheet }) {
                 selectedCell.columnIndex === columnIndex;
               const address = `${String.fromCharCode(65 + columnIndex)}${rowIndex + 1}`;
               const displayValue = value === null ? "" : String(value);
+              const cellEdit = edit?.rowIndex === rowIndex && edit.columnIndex === columnIndex
+                ? edit
+                : null;
 
               return (
                 <td key={columnIndex} className="border border-[#aaa] p-0">
-                  <button
-                    type="button"
-                    aria-label={`${address}, ${value === null ? "blank" : displayValue}`}
-                    aria-pressed={isSelected}
-                    onClick={() => setSelectedCell({ rowIndex, columnIndex })}
-                    className="relative block h-[24px] w-[72px] border-0 bg-transparent text-[#111] aria-pressed:z-1 aria-pressed:outline-2 aria-pressed:outline-offset-0 aria-pressed:outline-worksheet-selection"
-                  >
-                    {displayValue}
-                  </button>
+                  {cellEdit ? (
+                    <input
+                      ref={focusEditor}
+                      type="text"
+                      aria-label={`Edit ${address}`}
+                      value={cellEdit.draft}
+                      onChange={(event) => setEdit({ ...cellEdit, draft: event.target.value })}
+                      onBlur={() => {
+                        if (!restoreFocus.current) finishEdit(true, false);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.nativeEvent.isComposing) return;
+                        if (event.key === "Enter" || event.key === "Escape") {
+                          event.preventDefault();
+                          finishEdit(event.key === "Enter", true);
+                        }
+                      }}
+                      className={`${cellClass} ${selectionClass}`}
+                    />
+                  ) : (
+                    <button
+                      ref={isSelected ? focusCellAfterEdit : undefined}
+                      type="button"
+                      aria-label={`${address}, ${value === null ? "blank" : displayValue}`}
+                      aria-pressed={isSelected}
+                      onClick={(event) => {
+                        setSelectedCell({ rowIndex, columnIndex });
+                        event.currentTarget.focus();
+                      }}
+                      onDoubleClick={() => startEdit(rowIndex, columnIndex, displayValue)}
+                      onKeyDown={(event) => {
+                        if (
+                          isSelected &&
+                          !event.ctrlKey &&
+                          !event.metaKey &&
+                          !event.altKey &&
+                          !event.nativeEvent.isComposing &&
+                          Array.from(event.key).length === 1
+                        ) {
+                          event.preventDefault();
+                          startEdit(rowIndex, columnIndex, event.key);
+                        }
+                      }}
+                      className={`${cellClass} truncate${isSelected ? ` ${selectionClass}` : ""}`}
+                    >
+                      {displayValue}
+                    </button>
+                  )}
                 </td>
               );
             })}
