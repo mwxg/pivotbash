@@ -1,7 +1,15 @@
+"use client";
+
+import { useState } from "react";
 import type { Sheet } from "./workbook";
 
 export function Worksheet({ sheet }: { sheet: Sheet }) {
   const columns = sheet.cells[0] ?? [];
+
+  const [selectedCell, setSelectedCell] = useState({
+    rowIndex: 0,
+    columnIndex: 0,
+  });
 
   return (
     <table aria-label="Worksheet" style={{ borderCollapse: "collapse" }}>
@@ -19,14 +27,34 @@ export function Worksheet({ sheet }: { sheet: Sheet }) {
         {sheet.cells.map((row, rowIndex) => (
           <tr key={rowIndex}>
             <th scope="row">{rowIndex + 1}</th>
-            {row.map((value, columnIndex) => (
-              <td
-                key={columnIndex}
-                style={{ border: "1px solid #aaa", width: 72, height: 24 }}
-              >
-                {value === null ? "" : String(value)}
-              </td>
-            ))}
+            {row.map((value, columnIndex) => {
+              const isSelected =
+                selectedCell.rowIndex === rowIndex &&
+                selectedCell.columnIndex === columnIndex;
+              const address = `${String.fromCharCode(65 + columnIndex)}${rowIndex + 1}`;
+              const displayValue = value === null ? "" : String(value);
+
+              return (
+                <td key={columnIndex} style={{ border: "1px solid #aaa", padding: 0 }}>
+                  <button
+                    type="button"
+                    aria-label={`${address}, ${value === null ? "blank" : displayValue}`}
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedCell({ rowIndex, columnIndex })}
+                    style={{
+                      display: "block",
+                      width: 72,
+                      height: 24,
+                      border: 0,
+                      background: isSelected ? "#bfdbfe" : "transparent",
+                      color: "#111",
+                    }}
+                  >
+                    {displayValue}
+                  </button>
+                </td>
+              );
+            })}
           </tr>
         ))}
       </tbody>
