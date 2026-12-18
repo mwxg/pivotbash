@@ -20,11 +20,13 @@ const alignmentClasses: Record<CellAlignment, string> = {
 };
 const up = { rowIndex: -1, columnIndex: 0 };
 const down = { rowIndex: 1, columnIndex: 0 };
+const left = { rowIndex: 0, columnIndex: -1 };
+const right = { rowIndex: 0, columnIndex: 1 };
 const arrowDirections = new Map<string, CellPosition>([
   ["ArrowUp", up],
   ["ArrowDown", down],
-  ["ArrowLeft", { rowIndex: 0, columnIndex: -1 }],
-  ["ArrowRight", { rowIndex: 0, columnIndex: 1 }],
+  ["ArrowLeft", left],
+  ["ArrowRight", right],
 ]);
 
 export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
@@ -127,6 +129,10 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                           event.preventDefault();
                           const moved = moveSelection(rowIndex, columnIndex, event.shiftKey ? up : down);
                           if (!moved) finishEdit(true, true);
+                        } else if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                          if (moveSelection(rowIndex, columnIndex, event.shiftKey ? left : right)) {
+                            event.preventDefault();
+                          }
                         } else if (event.key === "Escape") {
                           event.preventDefault();
                           finishEdit(false, true);
@@ -151,6 +157,13 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                           !isSelected || event.ctrlKey || event.metaKey || event.altKey ||
                           event.nativeEvent.isComposing
                         ) {
+                          return;
+                        }
+
+                        if (event.key === "Tab") {
+                          if (moveSelection(rowIndex, columnIndex, event.shiftKey ? left : right)) {
+                            event.preventDefault();
+                          }
                           return;
                         }
 
