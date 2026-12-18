@@ -15,8 +15,7 @@ type WorksheetProps = {
   onCellChange: (rowIndex: number, columnIndex: number, value: CellValue) => void;
 };
 
-const cellClass = "absolute inset-0 block h-full w-full border-0 bg-transparent px-px whitespace-pre text-[#111]";
-const selectionClass = "z-1 outline-2 outline-offset-0 outline-worksheet-selection";
+const cellClass = "absolute inset-0 block h-full w-full border-0 bg-transparent px-px whitespace-pre text-[#111] focus:outline-none";
 const alignmentClasses: Record<CellAlignment, string> = {
   left: "text-left",
   center: "text-center",
@@ -136,6 +135,12 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
               const isSelected =
                 rowIndex >= firstRow && rowIndex <= lastRow &&
                 columnIndex >= firstColumn && columnIndex <= lastColumn;
+              const outlineEdges = isSelected ? [
+                rowIndex === firstRow && "border-t-2",
+                rowIndex === lastRow && "border-b-2",
+                columnIndex === firstColumn && "border-l-2",
+                columnIndex === lastColumn && "border-r-2",
+              ].filter(Boolean).join(" ") : "";
               const address = `${String.fromCharCode(65 + columnIndex)}${rowIndex + 1}`;
               const displayValue = value === null ? "" : String(value);
               const alignedCellClass = `${cellClass} ${alignmentClasses[alignment]}`;
@@ -149,6 +154,12 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                   className={`border border-[#aaa] p-0${isSelected && !isActive ? " bg-gray-200" : ""}`}
                 >
                   <div className="relative">
+                    {outlineEdges && (
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute -inset-0.5 z-1 border-worksheet-selection ${outlineEdges}`}
+                      />
+                    )}
                     <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
                       {cellEdit?.draft ?? displayValue}
                     </span>
@@ -182,7 +193,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                             finishEdit(false, true);
                           }
                         }}
-                        className={`${alignedCellClass} ${selectionClass}`}
+                        className={alignedCellClass}
                       />
                     ) : (
                       <button
@@ -226,7 +237,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                             startEdit(rowIndex, columnIndex, event.key === "Backspace" ? "" : event.key);
                           }
                         }}
-                        className={`${alignedCellClass}${isActive ? ` ${selectionClass}` : ""}`}
+                        className={alignedCellClass}
                       >
                         {displayValue}
                       </button>
