@@ -46,7 +46,11 @@ export function Worksheet({ sheet }: { sheet: Sheet }) {
                       width: 72,
                       height: 24,
                       border: 0,
-                      background: isSelected ? "#bfdbfe" : "transparent",
+                      background: "transparent",
+                      position: "relative",
+                      zIndex: isSelected ? 1 : undefined,
+                      outline: isSelected ? "2px solid var(--worksheet-selection-color)" : undefined,
+                      outlineOffset: isSelected ? 0 : undefined,
                       color: "#111",
                     }}
                   >
