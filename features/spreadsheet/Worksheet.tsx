@@ -18,9 +18,11 @@ const alignmentClasses: Record<CellAlignment, string> = {
   center: "text-center",
   right: "text-right",
 };
+const up = { rowIndex: -1, columnIndex: 0 };
+const down = { rowIndex: 1, columnIndex: 0 };
 const arrowDirections = new Map<string, CellPosition>([
-  ["ArrowUp", { rowIndex: -1, columnIndex: 0 }],
-  ["ArrowDown", { rowIndex: 1, columnIndex: 0 }],
+  ["ArrowUp", up],
+  ["ArrowDown", down],
   ["ArrowLeft", { rowIndex: 0, columnIndex: -1 }],
   ["ArrowRight", { rowIndex: 0, columnIndex: 1 }],
 ]);
@@ -123,10 +125,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                           moveSelection(rowIndex, columnIndex, direction);
                         } else if (event.key === "Enter") {
                           event.preventDefault();
-                          const moved = moveSelection(rowIndex, columnIndex, {
-                            rowIndex: event.shiftKey ? -1 : 1,
-                            columnIndex: 0,
-                          });
+                          const moved = moveSelection(rowIndex, columnIndex, event.shiftKey ? up : down);
                           if (!moved) finishEdit(true, true);
                         } else if (event.key === "Escape") {
                           event.preventDefault();
@@ -155,8 +154,10 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                           return;
                         }
 
-                        const direction = arrowDirections.get(event.key);
-                        if (direction && !event.shiftKey) {
+                        const direction = event.key === "Enter"
+                          ? (event.shiftKey ? up : down)
+                          : event.shiftKey ? undefined : arrowDirections.get(event.key);
+                        if (direction) {
                           event.preventDefault();
                           moveSelection(rowIndex, columnIndex, direction);
                           return;
