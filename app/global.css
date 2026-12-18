@@ -1,3 +1,9 @@
+@import "tailwindcss";
+
 :root {
   --worksheet-selection-color: #217346;
+}
+
+@theme inline {
+  --color-worksheet-selection: var(--worksheet-selection-color);
 }

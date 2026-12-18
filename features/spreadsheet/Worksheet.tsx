@@ -12,12 +12,12 @@ export function Worksheet({ sheet }: { sheet: Sheet }) {
   });
 
   return (
-    <table aria-label="Worksheet" style={{ borderCollapse: "collapse" }}>
+    <table aria-label="Worksheet" className="border-collapse">
       <thead>
         <tr>
           <td />
           {columns.map((_, columnIndex) => (
-            <th key={columnIndex} scope="col">
+            <th key={columnIndex} scope="col" className="text-center">
               {String.fromCharCode(65 + columnIndex)}
             </th>
           ))}
@@ -35,24 +35,13 @@ export function Worksheet({ sheet }: { sheet: Sheet }) {
               const displayValue = value === null ? "" : String(value);
 
               return (
-                <td key={columnIndex} style={{ border: "1px solid #aaa", padding: 0 }}>
+                <td key={columnIndex} className="border border-[#aaa] p-0">
                   <button
                     type="button"
                     aria-label={`${address}, ${value === null ? "blank" : displayValue}`}
                     aria-pressed={isSelected}
                     onClick={() => setSelectedCell({ rowIndex, columnIndex })}
-                    style={{
-                      display: "block",
-                      width: 72,
-                      height: 24,
-                      border: 0,
-                      background: "transparent",
-                      position: "relative",
-                      zIndex: isSelected ? 1 : undefined,
-                      outline: isSelected ? "2px solid var(--worksheet-selection-color)" : undefined,
-                      outlineOffset: isSelected ? 0 : undefined,
-                      color: "#111",
-                    }}
+                    className="relative block h-[24px] w-[72px] border-0 bg-transparent text-[#111] aria-pressed:z-1 aria-pressed:outline-2 aria-pressed:outline-offset-0 aria-pressed:outline-worksheet-selection"
                   >
                     {displayValue}
                   </button>
