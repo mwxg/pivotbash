@@ -6,4 +6,5 @@
 
 @theme inline {
   --color-worksheet-selection: var(--worksheet-selection-color);
+  --color-worksheet-selection-header: color-mix(in srgb, var(--worksheet-selection-color) 18%, white);
 }

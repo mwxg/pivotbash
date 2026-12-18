@@ -73,11 +73,16 @@ export const WorksheetRow = memo(function WorksheetRow({
   focusSelectedCell,
   onDraftChange,
 }: WorksheetRowProps) {
+  const selectedWholeRow = selectedFirst === 0 && selectedLast === row.length - 1;
+  const headerBackground = selectedWholeRow
+    ? "bg-worksheet-selection-header"
+    : selectedFirst === undefined ? "bg-white" : "bg-gray-200";
+
   return (
     <tr>
       <th
         scope="row"
-        className={`sticky left-0 z-10 min-w-8 ${selectedFirst === undefined ? "bg-white" : "bg-gray-200"}`}
+        className={`sticky left-0 z-10 min-w-8 ${headerBackground}`}
       >
         {rowIndex + 1}
       </th>

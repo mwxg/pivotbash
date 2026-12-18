@@ -278,6 +278,9 @@ export function Worksheet({ sheet, onCellChange, onWriteCells }: WorksheetProps)
   }
 
   const clipboardBounds = clipboardRange?.bounds;
+  const selectedColumnBackground = firstRow === 0 && lastRow === sheet.cells.length - 1
+    ? "bg-worksheet-selection-header"
+    : "bg-gray-200";
 
   return (
     <>
@@ -303,7 +306,7 @@ export function Worksheet({ sheet, onCellChange, onWriteCells }: WorksheetProps)
                   key={columnIndex}
                   scope="col"
                   className={`sticky top-0 z-10 h-6 text-center ${
-                    columnIndex >= firstColumn && columnIndex <= lastColumn ? "bg-gray-200" : "bg-white"
+                    columnIndex >= firstColumn && columnIndex <= lastColumn ? selectedColumnBackground : "bg-white"
                   }`}
                 >
                   {String.fromCharCode(65 + columnIndex)}
