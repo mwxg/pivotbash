@@ -97,13 +97,13 @@ export const WorksheetRow = memo(function WorksheetRow({
               {selectedEdges && (
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute -inset-0.5 z-1 border-worksheet-selection ${selectedEdges}`}
+                  className={`pointer-events-none absolute -inset-0.5 z-30 border-worksheet-selection ${selectedEdges}`}
                 />
               )}
               {clipboardEdges && (
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute -inset-[5px] z-2 border-dashed border-worksheet-selection ${clipboardEdges}`}
+                  className={`pointer-events-none absolute -inset-[5px] z-40 border-dashed border-worksheet-selection ${clipboardEdges}`}
                 />
               )}
               <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
