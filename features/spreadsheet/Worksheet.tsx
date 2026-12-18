@@ -242,9 +242,21 @@ export function Worksheet({ sheet, onCellChange, onWriteCells }: WorksheetProps)
     }
 
     const cell = getCellButton(event.target);
-    if (!cell || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!cell || event.altKey) return;
     const { rowIndex, columnIndex } = cell.position;
     if (rowIndex !== activeCell.rowIndex || columnIndex !== activeCell.columnIndex) return;
+
+    if (event.ctrlKey || event.metaKey) {
+      if (!event.shiftKey && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        selectArea(
+          { rowIndex: 0, columnIndex: 0 },
+          { rowIndex: sheet.cells.length - 1, columnIndex: columns.length - 1 },
+          activeCell,
+        );
+      }
+      return;
+    }
 
     if (event.key === "Tab") {
       if (moveSelection(rowIndex, columnIndex, event.shiftKey ? left : right)) {
