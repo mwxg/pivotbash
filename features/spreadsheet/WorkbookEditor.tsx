@@ -15,7 +15,7 @@ export function WorkbookEditor() {
       onCellChange={(rowIndex, columnIndex, value) => {
         setWorkbook((current) => updateCell(current, 0, rowIndex, columnIndex, value));
       }}
-      onPasteCells={(rowIndex, columnIndex, block, cutSource) => {
+      onWriteCells={(rowIndex, columnIndex, block, cutSource) => {
         setWorkbook((current) => pasteCells(current, 0, rowIndex, columnIndex, block, cutSource));
       }}
     />

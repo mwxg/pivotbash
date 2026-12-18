@@ -17,7 +17,7 @@ type ClipboardRange =
 type WorksheetProps = {
   sheet: Sheet;
   onCellChange: (rowIndex: number, columnIndex: number, value: CellValue) => void;
-  onPasteCells: (rowIndex: number, columnIndex: number, block: Cell[][], cutSource?: CellPosition) => void;
+  onWriteCells: (rowIndex: number, columnIndex: number, block: Cell[][], cutSource?: CellPosition) => void;
 };
 
 const cellClass = "absolute inset-0 block h-full w-full border-0 bg-transparent px-px whitespace-pre text-[#111] focus:outline-none";
@@ -56,7 +56,7 @@ function outlineEdges(bounds: CellBounds, rowIndex: number, columnIndex: number)
   ].filter(Boolean).join(" ");
 }
 
-export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps) {
+export function Worksheet({ sheet, onCellChange, onWriteCells }: WorksheetProps) {
   const columns = sheet.cells[0] ?? [];
 
   const [{ selection, activeCell }, setSelectionState] = useState(() =>
@@ -138,10 +138,22 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
     selectArea(selectionStart, { rowIndex, columnIndex }, activeCell);
   }
 
+  function getSelectedCells() {
+    return sheet.cells.slice(firstRow, lastRow + 1)
+      .map((row) => row.slice(firstColumn, lastColumn + 1));
+  }
+
+  function clearSelectedCells() {
+    const cleared = getSelectedCells().map((row) =>
+      row.map(({ alignment }) => ({ value: null, alignment })),
+    );
+    onWriteCells(firstRow, firstColumn, cleared);
+  }
+
   function handleClipboardWrite(event: ClipboardEvent<HTMLTableElement>) {
     if (edit) return;
 
-    const block = sheet.cells.slice(firstRow, lastRow + 1).map((row) => row.slice(firstColumn, lastColumn + 1));
+    const block = getSelectedCells();
     if (!block[0]?.length) return;
 
     if (event.type === "cut") {
@@ -176,13 +188,13 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
 
     setPasteMessage("");
     if (payload.kind === "cut" && clipboardRange?.kind === "cut" && payload.cutId === clipboardRange.cutId) {
-      onPasteCells(rowIndex, columnIndex, block, {
+      onWriteCells(rowIndex, columnIndex, block, {
         rowIndex: clipboardRange.bounds.firstRow,
         columnIndex: clipboardRange.bounds.firstColumn,
       });
       setClipboardRange(null);
     } else {
-      onPasteCells(rowIndex, columnIndex, block);
+      onWriteCells(rowIndex, columnIndex, block);
       if (clipboardRange?.kind === "copy") {
         const { firstRow, lastRow, firstColumn, lastColumn } = clipboardRange.bounds;
         if (
@@ -326,6 +338,12 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
                               event.preventDefault();
                               if (event.shiftKey && event.key !== "Enter") extendSelection(direction);
                               else moveSelection(rowIndex, columnIndex, direction);
+                              return;
+                            }
+
+                            if (event.key === "Delete") {
+                              event.preventDefault();
+                              clearSelectedCells();
                               return;
                             }
 
