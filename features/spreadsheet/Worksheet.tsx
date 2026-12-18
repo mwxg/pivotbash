@@ -100,6 +100,21 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
     return true;
   }
 
+  function extendSelection(direction: CellPosition) {
+    const rowIndex = selectionEnd.rowIndex + direction.rowIndex;
+    const columnIndex = selectionEnd.columnIndex + direction.columnIndex;
+    if (!sheet.cells[rowIndex]?.[columnIndex]) return;
+
+    if (edit) finishEdit(true, true);
+
+    const extent = { rowIndex, columnIndex };
+    const nextSelection: CellSelection =
+      rowIndex === selectionStart.rowIndex && columnIndex === selectionStart.columnIndex
+        ? { kind: "cell", cell: selectionStart }
+        : { kind: "range", anchor: selectionStart, extent };
+    setSelectionState(createSelectionState(nextSelection, activeCell));
+  }
+
   return (
     <table aria-label="Worksheet" className="w-max border-collapse">
       <thead>
@@ -129,7 +144,10 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                 : null;
 
               return (
-                <td key={columnIndex} className="border border-[#aaa] p-0">
+                <td
+                  key={columnIndex}
+                  className={`border border-[#aaa] p-0${isSelected && !isActive ? " bg-gray-200" : ""}`}
+                >
                   <div className="relative">
                     <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
                       {cellEdit?.draft ?? displayValue}
@@ -149,7 +167,8 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                           const direction = arrowDirections.get(event.key);
                           if (direction) {
                             event.preventDefault();
-                            moveSelection(rowIndex, columnIndex, direction);
+                            if (event.shiftKey) extendSelection(direction);
+                            else moveSelection(rowIndex, columnIndex, direction);
                           } else if (event.key === "Enter") {
                             event.preventDefault();
                             const moved = moveSelection(rowIndex, columnIndex, event.shiftKey ? up : down);
@@ -194,10 +213,11 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
 
                           const direction = event.key === "Enter"
                             ? (event.shiftKey ? up : down)
-                            : event.shiftKey ? undefined : arrowDirections.get(event.key);
+                            : arrowDirections.get(event.key);
                           if (direction) {
                             event.preventDefault();
-                            moveSelection(rowIndex, columnIndex, direction);
+                            if (event.shiftKey && event.key !== "Enter") extendSelection(direction);
+                            else moveSelection(rowIndex, columnIndex, direction);
                             return;
                           }
 
@@ -206,7 +226,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                             startEdit(rowIndex, columnIndex, event.key === "Backspace" ? "" : event.key);
                           }
                         }}
-                        className={`${alignedCellClass}${isSelected ? ` ${selectionClass}` : ""}`}
+                        className={`${alignedCellClass}${isActive ? ` ${selectionClass}` : ""}`}
                       >
                         {displayValue}
                       </button>
