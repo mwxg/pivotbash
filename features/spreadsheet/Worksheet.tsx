@@ -125,10 +125,10 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                           !event.metaKey &&
                           !event.altKey &&
                           !event.nativeEvent.isComposing &&
-                          Array.from(event.key).length === 1
+                          (event.key === "Backspace" || Array.from(event.key).length === 1)
                         ) {
                           event.preventDefault();
-                          startEdit(rowIndex, columnIndex, event.key);
+                          startEdit(rowIndex, columnIndex, event.key === "Backspace" ? "" : event.key);
                         }
                       }}
                       className={`${alignedCellClass} truncate${isSelected ? ` ${selectionClass}` : ""}`}
