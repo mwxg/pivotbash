@@ -18,6 +18,12 @@ const alignmentClasses: Record<CellAlignment, string> = {
   center: "text-center",
   right: "text-right",
 };
+const arrowDirections = new Map<string, CellPosition>([
+  ["ArrowUp", { rowIndex: -1, columnIndex: 0 }],
+  ["ArrowDown", { rowIndex: 1, columnIndex: 0 }],
+  ["ArrowLeft", { rowIndex: 0, columnIndex: -1 }],
+  ["ArrowRight", { rowIndex: 0, columnIndex: 1 }],
+]);
 
 export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
   const columns = sheet.cells[0] ?? [];
@@ -37,7 +43,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
     }
   }, []);
 
-  const focusCellAfterEdit = useCallback((button: HTMLButtonElement | null) => {
+  const focusSelectedCell = useCallback((button: HTMLButtonElement | null) => {
     if (button && restoreFocus.current) {
       restoreFocus.current = false;
       button.focus();
@@ -109,8 +115,9 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                     />
                   ) : (
                     <button
-                      ref={isSelected ? focusCellAfterEdit : undefined}
+                      ref={isSelected ? focusSelectedCell : undefined}
                       type="button"
+                      tabIndex={isSelected ? 0 : -1}
                       aria-label={`${address}, ${value === null ? "blank" : displayValue}`}
                       aria-pressed={isSelected}
                       onClick={(event) => {
@@ -120,13 +127,25 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                       onDoubleClick={() => startEdit(rowIndex, columnIndex, displayValue)}
                       onKeyDown={(event) => {
                         if (
-                          isSelected &&
-                          !event.ctrlKey &&
-                          !event.metaKey &&
-                          !event.altKey &&
-                          !event.nativeEvent.isComposing &&
-                          (event.key === "Backspace" || Array.from(event.key).length === 1)
+                          !isSelected || event.ctrlKey || event.metaKey || event.altKey ||
+                          event.nativeEvent.isComposing
                         ) {
+                          return;
+                        }
+
+                        const direction = arrowDirections.get(event.key);
+                        if (direction && !event.shiftKey) {
+                          event.preventDefault();
+                          const nextRow = rowIndex + direction.rowIndex;
+                          const nextColumn = columnIndex + direction.columnIndex;
+                          if (sheet.cells[nextRow]?.[nextColumn]) {
+                            restoreFocus.current = true;
+                            setSelectedCell({ rowIndex: nextRow, columnIndex: nextColumn });
+                          }
+                          return;
+                        }
+
+                        if (event.key === "Backspace" || Array.from(event.key).length === 1) {
                           event.preventDefault();
                           startEdit(rowIndex, columnIndex, event.key === "Backspace" ? "" : event.key);
                         }
