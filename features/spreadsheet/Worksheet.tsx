@@ -71,9 +71,6 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
   const firstColumn = Math.min(selectionStart.columnIndex, selectionEnd.columnIndex);
   const lastColumn = Math.max(selectionStart.columnIndex, selectionEnd.columnIndex);
   const selectionBounds = { firstRow, lastRow, firstColumn, lastColumn };
-  const selectionIsCopied =
-    copiedRange?.firstRow === firstRow && copiedRange.lastRow === lastRow &&
-    copiedRange.firstColumn === firstColumn && copiedRange.lastColumn === lastColumn;
 
   const focusEditor = useCallback((input: HTMLInputElement | null) => {
     if (input) {
@@ -186,7 +183,7 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
                 const isSelected =
                   rowIndex >= firstRow && rowIndex <= lastRow &&
                   columnIndex >= firstColumn && columnIndex <= lastColumn;
-                const selectedEdges = selectionIsCopied ? "" : outlineEdges(selectionBounds, rowIndex, columnIndex);
+                const selectedEdges = outlineEdges(selectionBounds, rowIndex, columnIndex);
                 const copiedEdges = copiedRange ? outlineEdges(copiedRange, rowIndex, columnIndex) : "";
                 const address = `${String.fromCharCode(65 + columnIndex)}${rowIndex + 1}`;
                 const displayValue = value === null ? "" : String(value);
@@ -210,7 +207,7 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
                       {copiedEdges && (
                         <span
                           aria-hidden="true"
-                          className={`pointer-events-none absolute -inset-1 z-2 border-dashed border-worksheet-selection ${copiedEdges}`}
+                          className={`pointer-events-none absolute -inset-[5px] z-2 border-dashed border-worksheet-selection ${copiedEdges}`}
                         />
                       )}
                       <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
