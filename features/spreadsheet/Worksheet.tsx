@@ -68,11 +68,12 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
   function moveSelection(rowIndex: number, columnIndex: number, direction: CellPosition) {
     const nextRow = rowIndex + direction.rowIndex;
     const nextColumn = columnIndex + direction.columnIndex;
-    if (!sheet.cells[nextRow]?.[nextColumn]) return;
+    if (!sheet.cells[nextRow]?.[nextColumn]) return false;
 
     if (edit) finishEdit(true, true);
     restoreFocus.current = true;
     setSelectedCell({ rowIndex: nextRow, columnIndex: nextColumn });
+    return true;
   }
 
   return (
@@ -120,9 +121,16 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                         if (direction) {
                           event.preventDefault();
                           moveSelection(rowIndex, columnIndex, direction);
-                        } else if (event.key === "Enter" || event.key === "Escape") {
+                        } else if (event.key === "Enter") {
                           event.preventDefault();
-                          finishEdit(event.key === "Enter", true);
+                          const moved = moveSelection(rowIndex, columnIndex, {
+                            rowIndex: event.shiftKey ? -1 : 1,
+                            columnIndex: 0,
+                          });
+                          if (!moved) finishEdit(true, true);
+                        } else if (event.key === "Escape") {
+                          event.preventDefault();
+                          finishEdit(false, true);
                         }
                       }}
                       className={`${alignedCellClass} ${selectionClass}`}
