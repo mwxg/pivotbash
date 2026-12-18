@@ -4,6 +4,9 @@ import { useCallback, useRef, useState } from "react";
 import { parseCellInput, type CellAlignment, type CellValue, type Sheet } from "./workbook";
 
 type CellPosition = { rowIndex: number; columnIndex: number };
+type CellSelection =
+  | { kind: "cell"; cell: CellPosition }
+  | { kind: "range"; anchor: CellPosition; extent: CellPosition };
 type CellEdit = CellPosition & { draft: string };
 
 type WorksheetProps = {
@@ -32,12 +35,18 @@ const arrowDirections = new Map<string, CellPosition>([
 export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
   const columns = sheet.cells[0] ?? [];
 
-  const [selectedCell, setSelectedCell] = useState<CellPosition>({
-    rowIndex: 0,
-    columnIndex: 0,
+  const [selection, setSelection] = useState<CellSelection>({
+    kind: "cell",
+    cell: { rowIndex: 0, columnIndex: 0 },
   });
   const [edit, setEdit] = useState<CellEdit | null>(null);
   const restoreFocus = useRef(false);
+  const activeCell = selection.kind === "cell" ? selection.cell : selection.anchor;
+  const selectionEnd = selection.kind === "cell" ? selection.cell : selection.extent;
+  const firstRow = Math.min(activeCell.rowIndex, selectionEnd.rowIndex);
+  const lastRow = Math.max(activeCell.rowIndex, selectionEnd.rowIndex);
+  const firstColumn = Math.min(activeCell.columnIndex, selectionEnd.columnIndex);
+  const lastColumn = Math.max(activeCell.columnIndex, selectionEnd.columnIndex);
 
   const focusEditor = useCallback((input: HTMLInputElement | null) => {
     if (input) {
@@ -54,8 +63,12 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
     }
   }, []);
 
+  function selectCell(rowIndex: number, columnIndex: number) {
+    setSelection({ kind: "cell", cell: { rowIndex, columnIndex } });
+  }
+
   function startEdit(rowIndex: number, columnIndex: number, draft: string) {
-    setSelectedCell({ rowIndex, columnIndex });
+    selectCell(rowIndex, columnIndex);
     setEdit({ rowIndex, columnIndex, draft });
   }
 
@@ -76,7 +89,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
 
     if (edit) finishEdit(true, true);
     restoreFocus.current = true;
-    setSelectedCell({ rowIndex: nextRow, columnIndex: nextColumn });
+    selectCell(nextRow, nextColumn);
     return true;
   }
 
@@ -97,9 +110,10 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
           <tr key={rowIndex}>
             <th scope="row">{rowIndex + 1}</th>
             {row.map(({ value, alignment }, columnIndex) => {
+              const isActive = activeCell.rowIndex === rowIndex && activeCell.columnIndex === columnIndex;
               const isSelected =
-                selectedCell.rowIndex === rowIndex &&
-                selectedCell.columnIndex === columnIndex;
+                rowIndex >= firstRow && rowIndex <= lastRow &&
+                columnIndex >= firstColumn && columnIndex <= lastColumn;
               const address = `${String.fromCharCode(65 + columnIndex)}${rowIndex + 1}`;
               const displayValue = value === null ? "" : String(value);
               const alignedCellClass = `${cellClass} ${alignmentClasses[alignment]}`;
@@ -146,19 +160,19 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                       />
                     ) : (
                       <button
-                        ref={isSelected ? focusSelectedCell : undefined}
+                        ref={isActive ? focusSelectedCell : undefined}
                         type="button"
-                        tabIndex={isSelected ? 0 : -1}
+                        tabIndex={isActive ? 0 : -1}
                         aria-label={`${address}, ${value === null ? "blank" : displayValue}`}
                         aria-pressed={isSelected}
                         onClick={(event) => {
-                          setSelectedCell({ rowIndex, columnIndex });
+                          selectCell(rowIndex, columnIndex);
                           event.currentTarget.focus();
                         }}
                         onDoubleClick={() => startEdit(rowIndex, columnIndex, displayValue)}
                         onKeyDown={(event) => {
                           if (
-                            !isSelected || event.ctrlKey || event.metaKey || event.altKey ||
+                            !isActive || event.ctrlKey || event.metaKey || event.altKey ||
                             event.nativeEvent.isComposing
                           ) {
                             return;
