@@ -1,0 +1,139 @@
+import { memo, type ChangeEvent } from "react";
+import type { Cell, CellAlignment, CellPosition } from "./workbook";
+
+type WorksheetRowProps = {
+  row: Cell[];
+  rowIndex: number;
+  activeColumn?: number;
+  selectedFirst?: number;
+  selectedLast?: number;
+  selectedTop: boolean;
+  selectedBottom: boolean;
+  clipboardFirst?: number;
+  clipboardLast?: number;
+  clipboardTop: boolean;
+  clipboardBottom: boolean;
+  editColumn?: number;
+  draft?: string;
+  focusEditor: (input: HTMLInputElement | null) => void;
+  focusSelectedCell: (button: HTMLButtonElement | null) => void;
+  onDraftChange: (event: ChangeEvent<HTMLInputElement>) => void;
+};
+
+const cellClass = "absolute inset-0 block h-full w-full border-0 bg-transparent px-px whitespace-pre text-[#111] focus:outline-none";
+const alignmentClasses: Record<CellAlignment, string> = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
+
+export function displayCellValue(value: Cell["value"]): string {
+  return value === null ? "" : String(value);
+}
+
+export function getCellButton(target: EventTarget): { button: HTMLButtonElement; position: CellPosition } | null {
+  if (!(target instanceof HTMLButtonElement)) return null;
+
+  const { row, column } = target.dataset;
+  if (row === undefined || column === undefined) return null;
+
+  return { button: target, position: { rowIndex: Number(row), columnIndex: Number(column) } };
+}
+
+function containsColumn(column: number, first?: number, last?: number): boolean {
+  return first !== undefined && last !== undefined && column >= first && column <= last;
+}
+
+function outlineEdges(column: number, first: number | undefined, last: number | undefined, top: boolean, bottom: boolean) {
+  if (!containsColumn(column, first, last)) return "";
+
+  return [
+    top && "border-t-2",
+    bottom && "border-b-2",
+    column === first && "border-l-2",
+    column === last && "border-r-2",
+  ].filter(Boolean).join(" ");
+}
+
+export const WorksheetRow = memo(function WorksheetRow({
+  row,
+  rowIndex,
+  activeColumn,
+  selectedFirst,
+  selectedLast,
+  selectedTop,
+  selectedBottom,
+  clipboardFirst,
+  clipboardLast,
+  clipboardTop,
+  clipboardBottom,
+  editColumn,
+  draft,
+  focusEditor,
+  focusSelectedCell,
+  onDraftChange,
+}: WorksheetRowProps) {
+  return (
+    <tr>
+      <th scope="row">{rowIndex + 1}</th>
+      {row.map(({ value, alignment }, columnIndex) => {
+        const isActive = columnIndex === activeColumn;
+        const isSelected = containsColumn(columnIndex, selectedFirst, selectedLast);
+        const selectedEdges = outlineEdges(columnIndex, selectedFirst, selectedLast, selectedTop, selectedBottom);
+        const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom);
+        const address = `${String.fromCharCode(65 + columnIndex)}${rowIndex + 1}`;
+        const displayValue = displayCellValue(value);
+        const alignedCellClass = `${cellClass} ${alignmentClasses[alignment]}`;
+        const isEditing = columnIndex === editColumn;
+
+        return (
+          <td
+            key={columnIndex}
+            className={`border border-[#aaa] p-0${isSelected && !isActive ? " bg-gray-200" : ""}`}
+          >
+            <div className="relative">
+              {selectedEdges && (
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -inset-0.5 z-1 border-worksheet-selection ${selectedEdges}`}
+                />
+              )}
+              {clipboardEdges && (
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -inset-[5px] z-2 border-dashed border-worksheet-selection ${clipboardEdges}`}
+                />
+              )}
+              <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
+                {isEditing ? draft : displayValue}
+              </span>
+              {isEditing ? (
+                <input
+                  ref={focusEditor}
+                  type="text"
+                  aria-label={`Edit ${address}`}
+                  value={draft}
+                  onChange={onDraftChange}
+                  className={alignedCellClass}
+                />
+              ) : (
+                <button
+                  ref={isActive ? focusSelectedCell : undefined}
+                  type="button"
+                  tabIndex={isActive ? 0 : -1}
+                  data-row={rowIndex}
+                  data-column={columnIndex}
+                  aria-label={`${address}, ${value === null ? "blank" : displayValue}`}
+                  aria-pressed={isSelected}
+                  className={`${alignedCellClass} overflow-hidden`}
+                >
+                  {displayValue}
+                </button>
+              )}
+            </div>
+          </td>
+        );
+      })}
+    </tr>
+  );
+});
