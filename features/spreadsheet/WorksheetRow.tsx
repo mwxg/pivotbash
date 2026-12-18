@@ -75,7 +75,10 @@ export const WorksheetRow = memo(function WorksheetRow({
 }: WorksheetRowProps) {
   return (
     <tr>
-      <th scope="row" className="sticky left-0 z-10 min-w-8 bg-white">
+      <th
+        scope="row"
+        className={`sticky left-0 z-10 min-w-8 ${selectedFirst === undefined ? "bg-white" : "bg-gray-200"}`}
+      >
         {rowIndex + 1}
       </th>
       {row.map(({ value, alignment }, columnIndex) => {

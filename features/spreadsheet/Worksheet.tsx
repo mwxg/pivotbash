@@ -299,7 +299,13 @@ export function Worksheet({ sheet, onCellChange, onWriteCells }: WorksheetProps)
             <tr>
               <td className="sticky top-0 left-0 z-20 bg-white" />
               {columns.map((_, columnIndex) => (
-                <th key={columnIndex} scope="col" className="sticky top-0 z-10 h-6 bg-white text-center">
+                <th
+                  key={columnIndex}
+                  scope="col"
+                  className={`sticky top-0 z-10 h-6 text-center ${
+                    columnIndex >= firstColumn && columnIndex <= lastColumn ? "bg-gray-200" : "bg-white"
+                  }`}
+                >
                   {String.fromCharCode(65 + columnIndex)}
                 </th>
               ))}
