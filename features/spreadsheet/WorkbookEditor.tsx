@@ -6,7 +6,7 @@ import { createSheet, pasteCells, updateCell, type Workbook } from "./workbook";
 
 export function WorkbookEditor() {
   const [workbook, setWorkbook] = useState<Workbook>(() => ({
-    sheets: [createSheet(100, 26)],
+    sheets: [createSheet(50, 26)],
   }));
 
   return (
