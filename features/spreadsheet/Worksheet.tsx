@@ -94,6 +94,14 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
     setSelectionState(createSelectionState({ kind: "cell", cell: { rowIndex, columnIndex } }));
   }
 
+  function selectArea(anchor: CellPosition, extent: CellPosition, focusedCell = anchor) {
+    const selection: CellSelection =
+      anchor.rowIndex === extent.rowIndex && anchor.columnIndex === extent.columnIndex
+        ? { kind: "cell", cell: anchor }
+        : { kind: "range", anchor, extent };
+    setSelectionState(createSelectionState(selection, focusedCell));
+  }
+
   function startEdit(rowIndex: number, columnIndex: number, draft: string) {
     selectCell(rowIndex, columnIndex);
     setEdit({ rowIndex, columnIndex, draft });
@@ -127,12 +135,7 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
 
     if (edit) finishEdit(true, true);
 
-    const extent = { rowIndex, columnIndex };
-    const nextSelection: CellSelection =
-      rowIndex === selectionStart.rowIndex && columnIndex === selectionStart.columnIndex
-        ? { kind: "cell", cell: selectionStart }
-        : { kind: "range", anchor: selectionStart, extent };
-    setSelectionState(createSelectionState(nextSelection, activeCell));
+    selectArea(selectionStart, { rowIndex, columnIndex }, activeCell);
   }
 
   function handleClipboardWrite(event: ClipboardEvent<HTMLTableElement>) {
@@ -176,6 +179,11 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
     } else {
       onPasteCells(rowIndex, columnIndex, block);
     }
+
+    selectArea(activeCell, {
+      rowIndex: rowIndex + block.length - 1,
+      columnIndex: columnIndex + block[0].length - 1,
+    });
   }
 
   return (
