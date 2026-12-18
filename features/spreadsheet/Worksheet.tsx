@@ -1,21 +1,23 @@
 "use client";
 
 import { useCallback, useRef, useState, type ClipboardEvent } from "react";
-import { copyCells, readClipboardCells } from "./clipboard";
-import { canPasteCells, parseCellInput, type Cell, type CellAlignment, type CellValue, type Sheet } from "./workbook";
+import { readClipboardCells, writeClipboardCells } from "./clipboard";
+import { canPasteCells, parseCellInput, type Cell, type CellAlignment, type CellPosition, type CellValue, type Sheet } from "./workbook";
 
-type CellPosition = { rowIndex: number; columnIndex: number };
 type CellSelection =
   | { kind: "cell"; cell: CellPosition }
   | { kind: "range"; anchor: CellPosition; extent: CellPosition };
 type SelectionState = { selection: CellSelection; activeCell: CellPosition };
 type CellEdit = CellPosition & { draft: string };
 type CellBounds = { firstRow: number; lastRow: number; firstColumn: number; lastColumn: number };
+type ClipboardRange =
+  | { kind: "copy"; bounds: CellBounds }
+  | { kind: "cut"; bounds: CellBounds; cutId: string };
 
 type WorksheetProps = {
   sheet: Sheet;
   onCellChange: (rowIndex: number, columnIndex: number, value: CellValue) => void;
-  onPasteCells: (rowIndex: number, columnIndex: number, block: Cell[][]) => void;
+  onPasteCells: (rowIndex: number, columnIndex: number, block: Cell[][], cutSource?: CellPosition) => void;
 };
 
 const cellClass = "absolute inset-0 block h-full w-full border-0 bg-transparent px-px whitespace-pre text-[#111] focus:outline-none";
@@ -61,7 +63,7 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
     createSelectionState({ kind: "cell", cell: { rowIndex: 0, columnIndex: 0 } }),
   );
   const [edit, setEdit] = useState<CellEdit | null>(null);
-  const [copiedRange, setCopiedRange] = useState<CellBounds | null>(null);
+  const [clipboardRange, setClipboardRange] = useState<ClipboardRange | null>(null);
   const [pasteMessage, setPasteMessage] = useState("");
   const restoreFocus = useRef(false);
   const selectionStart = selection.kind === "cell" ? selection.cell : selection.anchor;
@@ -133,37 +135,58 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
     setSelectionState(createSelectionState(nextSelection, activeCell));
   }
 
-  function handleCopy(event: ClipboardEvent<HTMLTableElement>) {
+  function handleClipboardWrite(event: ClipboardEvent<HTMLTableElement>) {
     if (edit) return;
 
     const block = sheet.cells.slice(firstRow, lastRow + 1).map((row) => row.slice(firstColumn, lastColumn + 1));
     if (!block[0]?.length) return;
 
-    copyCells(event.clipboardData, block);
+    if (event.type === "cut") {
+      const cutId = crypto.randomUUID();
+      writeClipboardCells(event.clipboardData, { kind: "cut", block, cutId });
+      setClipboardRange({ kind: "cut", bounds: selectionBounds, cutId });
+    } else {
+      writeClipboardCells(event.clipboardData, { kind: "copy", block });
+      setClipboardRange({ kind: "copy", bounds: selectionBounds });
+    }
     event.preventDefault();
-    setCopiedRange(selectionBounds);
   }
 
   function handlePaste(event: ClipboardEvent<HTMLTableElement>) {
     if (edit) return;
 
-    const block = readClipboardCells(event.clipboardData);
-    if (!block) return;
+    const payload = readClipboardCells(event.clipboardData);
+    if (!payload) return;
     event.preventDefault();
 
+    const { block } = payload;
     const { rowIndex, columnIndex } = activeCell;
     if (!canPasteCells(sheet, rowIndex, columnIndex, block)) {
-      setPasteMessage("The copied cells do not fit at this location.");
+      setPasteMessage("The clipboard cells do not fit at this location.");
       return;
     }
 
     setPasteMessage("");
-    onPasteCells(rowIndex, columnIndex, block);
+    if (payload.kind === "cut" && clipboardRange?.kind === "cut" && payload.cutId === clipboardRange.cutId) {
+      onPasteCells(rowIndex, columnIndex, block, {
+        rowIndex: clipboardRange.bounds.firstRow,
+        columnIndex: clipboardRange.bounds.firstColumn,
+      });
+      setClipboardRange(null);
+    } else {
+      onPasteCells(rowIndex, columnIndex, block);
+    }
   }
 
   return (
     <>
-      <table aria-label="Worksheet" className="w-max border-collapse" onCopy={handleCopy} onPaste={handlePaste}>
+      <table
+        aria-label="Worksheet"
+        className="w-max border-collapse"
+        onCopy={handleClipboardWrite}
+        onCut={handleClipboardWrite}
+        onPaste={handlePaste}
+      >
         <thead>
           <tr>
             <td />
@@ -184,7 +207,7 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
                   rowIndex >= firstRow && rowIndex <= lastRow &&
                   columnIndex >= firstColumn && columnIndex <= lastColumn;
                 const selectedEdges = outlineEdges(selectionBounds, rowIndex, columnIndex);
-                const copiedEdges = copiedRange ? outlineEdges(copiedRange, rowIndex, columnIndex) : "";
+                const clipboardEdges = clipboardRange ? outlineEdges(clipboardRange.bounds, rowIndex, columnIndex) : "";
                 const address = `${String.fromCharCode(65 + columnIndex)}${rowIndex + 1}`;
                 const displayValue = value === null ? "" : String(value);
                 const alignedCellClass = `${cellClass} ${alignmentClasses[alignment]}`;
@@ -204,10 +227,10 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
                           className={`pointer-events-none absolute -inset-0.5 z-1 border-worksheet-selection ${selectedEdges}`}
                         />
                       )}
-                      {copiedEdges && (
+                    {clipboardEdges && (
                         <span
                           aria-hidden="true"
-                          className={`pointer-events-none absolute -inset-[5px] z-2 border-dashed border-worksheet-selection ${copiedEdges}`}
+                        className={`pointer-events-none absolute -inset-[5px] z-2 border-dashed border-worksheet-selection ${clipboardEdges}`}
                         />
                       )}
                       <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
@@ -273,7 +296,7 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
                             }
 
                             if (event.key === "Escape") {
-                              setCopiedRange(null);
+                              setClipboardRange(null);
                               return;
                             }
 

@@ -2,6 +2,8 @@ export type CellValue = string | number | boolean | null;
 
 export type CellAlignment = "left" | "center" | "right";
 
+export type CellPosition = { rowIndex: number; columnIndex: number };
+
 export type Cell = {
   value: CellValue;
   alignment: CellAlignment;
@@ -71,9 +73,15 @@ export function pasteCells(
   rowIndex: number,
   columnIndex: number,
   block: Cell[][],
+  cutSource?: CellPosition,
 ): Workbook {
   const sheet = workbook.sheets[sheetIndex];
   if (!sheet || !canPasteCells(sheet, rowIndex, columnIndex, block)) return workbook;
+
+  const source = cutSource && block.every((row, rowOffset) => row.every((cell, columnOffset) => {
+    const current = sheet.cells[cutSource.rowIndex + rowOffset]?.[cutSource.columnIndex + columnOffset];
+    return current?.value === cell.value && current.alignment === cell.alignment;
+  })) ? cutSource : undefined;
 
   return {
     sheets: workbook.sheets.map((current, currentSheet) =>
@@ -82,12 +90,15 @@ export function pasteCells(
             ...current,
             cells: current.cells.map((row, currentRow) => {
               const pastedRow = block[currentRow - rowIndex];
-              return pastedRow
-                ? row.map((cell, currentColumn) => {
-                    const pastedCell = pastedRow[currentColumn - columnIndex];
-                    return pastedCell ? { ...pastedCell } : cell;
-                  })
-                : row;
+              const sourceRow = source ? block[currentRow - source.rowIndex] : undefined;
+              if (!pastedRow && !sourceRow) return row;
+
+              return row.map((cell, currentColumn) => {
+                const pastedCell = pastedRow?.[currentColumn - columnIndex];
+                if (pastedCell) return { ...pastedCell };
+                if (source && sourceRow?.[currentColumn - source.columnIndex]) return createCell(null);
+                return cell;
+              });
             }),
           }
         : current,
