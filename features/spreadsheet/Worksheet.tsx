@@ -65,6 +65,16 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
     setEdit(null);
   }
 
+  function moveSelection(rowIndex: number, columnIndex: number, direction: CellPosition) {
+    const nextRow = rowIndex + direction.rowIndex;
+    const nextColumn = columnIndex + direction.columnIndex;
+    if (!sheet.cells[nextRow]?.[nextColumn]) return;
+
+    if (edit) finishEdit(true, true);
+    restoreFocus.current = true;
+    setSelectedCell({ rowIndex: nextRow, columnIndex: nextColumn });
+  }
+
   return (
     <table aria-label="Worksheet" className="border-collapse">
       <thead>
@@ -106,7 +116,11 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                       }}
                       onKeyDown={(event) => {
                         if (event.nativeEvent.isComposing) return;
-                        if (event.key === "Enter" || event.key === "Escape") {
+                        const direction = arrowDirections.get(event.key);
+                        if (direction) {
+                          event.preventDefault();
+                          moveSelection(rowIndex, columnIndex, direction);
+                        } else if (event.key === "Enter" || event.key === "Escape") {
                           event.preventDefault();
                           finishEdit(event.key === "Enter", true);
                         }
@@ -136,12 +150,7 @@ export function Worksheet({ sheet, onCellChange }: WorksheetProps) {
                         const direction = arrowDirections.get(event.key);
                         if (direction && !event.shiftKey) {
                           event.preventDefault();
-                          const nextRow = rowIndex + direction.rowIndex;
-                          const nextColumn = columnIndex + direction.columnIndex;
-                          if (sheet.cells[nextRow]?.[nextColumn]) {
-                            restoreFocus.current = true;
-                            setSelectedCell({ rowIndex: nextRow, columnIndex: nextColumn });
-                          }
+                          moveSelection(rowIndex, columnIndex, direction);
                           return;
                         }
 
