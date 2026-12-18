@@ -75,7 +75,9 @@ export const WorksheetRow = memo(function WorksheetRow({
 }: WorksheetRowProps) {
   return (
     <tr>
-      <th scope="row">{rowIndex + 1}</th>
+      <th scope="row" className="sticky left-0 z-10 min-w-8 bg-white">
+        {rowIndex + 1}
+      </th>
       {row.map(({ value, alignment }, columnIndex) => {
         const isActive = columnIndex === activeColumn;
         const isSelected = containsColumn(columnIndex, selectedFirst, selectedLast);

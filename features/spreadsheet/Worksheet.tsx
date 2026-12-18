@@ -281,62 +281,64 @@ export function Worksheet({ sheet, onCellChange, onWriteCells }: WorksheetProps)
 
   return (
     <>
-      <table
-        aria-label="Worksheet"
-        className="w-max border-collapse"
-        onCopy={handleClipboardWrite}
-        onCut={handleClipboardWrite}
-        onPaste={handlePaste}
-        onClick={handleCellClick}
-        onDoubleClick={handleCellDoubleClick}
-        onKeyDown={handleKeyDown}
-        onBlur={(event) => {
-          if (event.target instanceof HTMLInputElement && !restoreFocus.current) finishEdit(true, false);
-        }}
-      >
-        <thead>
-          <tr>
-            <td />
-            {columns.map((_, columnIndex) => (
-              <th key={columnIndex} scope="col" className="text-center">
-                {String.fromCharCode(65 + columnIndex)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {sheet.cells.map((row, rowIndex) => {
-            const inSelection = rowIndex >= firstRow && rowIndex <= lastRow;
-            const rowClipboard = clipboardBounds &&
-              rowIndex >= clipboardBounds.firstRow && rowIndex <= clipboardBounds.lastRow
-              ? clipboardBounds
-              : undefined;
-            const rowEdit = edit?.rowIndex === rowIndex ? edit : null;
+      <div className="isolate max-h-[70vh] overflow-auto scroll-pt-6 scroll-pl-8">
+        <table
+          aria-label="Worksheet"
+          className="w-max border-collapse"
+          onCopy={handleClipboardWrite}
+          onCut={handleClipboardWrite}
+          onPaste={handlePaste}
+          onClick={handleCellClick}
+          onDoubleClick={handleCellDoubleClick}
+          onKeyDown={handleKeyDown}
+          onBlur={(event) => {
+            if (event.target instanceof HTMLInputElement && !restoreFocus.current) finishEdit(true, false);
+          }}
+        >
+          <thead>
+            <tr>
+              <td className="sticky top-0 left-0 z-20 bg-white" />
+              {columns.map((_, columnIndex) => (
+                <th key={columnIndex} scope="col" className="sticky top-0 z-10 h-6 bg-white text-center">
+                  {String.fromCharCode(65 + columnIndex)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sheet.cells.map((row, rowIndex) => {
+              const inSelection = rowIndex >= firstRow && rowIndex <= lastRow;
+              const rowClipboard = clipboardBounds &&
+                rowIndex >= clipboardBounds.firstRow && rowIndex <= clipboardBounds.lastRow
+                ? clipboardBounds
+                : undefined;
+              const rowEdit = edit?.rowIndex === rowIndex ? edit : null;
 
-            return (
-              <WorksheetRow
-                key={rowIndex}
-                row={row}
-                rowIndex={rowIndex}
-                activeColumn={activeCell.rowIndex === rowIndex ? activeCell.columnIndex : undefined}
-                selectedFirst={inSelection ? firstColumn : undefined}
-                selectedLast={inSelection ? lastColumn : undefined}
-                selectedTop={rowIndex === firstRow}
-                selectedBottom={rowIndex === lastRow}
-                clipboardFirst={rowClipboard?.firstColumn}
-                clipboardLast={rowClipboard?.lastColumn}
-                clipboardTop={rowIndex === rowClipboard?.firstRow}
-                clipboardBottom={rowIndex === rowClipboard?.lastRow}
-                editColumn={rowEdit?.columnIndex}
-                draft={rowEdit?.draft}
-                focusEditor={focusEditor}
-                focusSelectedCell={focusSelectedCell}
-                onDraftChange={handleDraftChange}
-              />
-            );
-          })}
-        </tbody>
-      </table>
+              return (
+                <WorksheetRow
+                  key={rowIndex}
+                  row={row}
+                  rowIndex={rowIndex}
+                  activeColumn={activeCell.rowIndex === rowIndex ? activeCell.columnIndex : undefined}
+                  selectedFirst={inSelection ? firstColumn : undefined}
+                  selectedLast={inSelection ? lastColumn : undefined}
+                  selectedTop={rowIndex === firstRow}
+                  selectedBottom={rowIndex === lastRow}
+                  clipboardFirst={rowClipboard?.firstColumn}
+                  clipboardLast={rowClipboard?.lastColumn}
+                  clipboardTop={rowIndex === rowClipboard?.firstRow}
+                  clipboardBottom={rowIndex === rowClipboard?.lastRow}
+                  editColumn={rowEdit?.columnIndex}
+                  draft={rowEdit?.draft}
+                  focusEditor={focusEditor}
+                  focusSelectedCell={focusSelectedCell}
+                  onDraftChange={handleDraftChange}
+                />
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       <p role="status">{pasteMessage}</p>
     </>
   );
