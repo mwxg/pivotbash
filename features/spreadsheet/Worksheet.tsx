@@ -169,6 +169,11 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
       return;
     }
 
+    const pasteEnd = {
+      rowIndex: rowIndex + block.length - 1,
+      columnIndex: columnIndex + block[0].length - 1,
+    };
+
     setPasteMessage("");
     if (payload.kind === "cut" && clipboardRange?.kind === "cut" && payload.cutId === clipboardRange.cutId) {
       onPasteCells(rowIndex, columnIndex, block, {
@@ -178,12 +183,18 @@ export function Worksheet({ sheet, onCellChange, onPasteCells }: WorksheetProps)
       setClipboardRange(null);
     } else {
       onPasteCells(rowIndex, columnIndex, block);
+      if (clipboardRange?.kind === "copy") {
+        const { firstRow, lastRow, firstColumn, lastColumn } = clipboardRange.bounds;
+        if (
+          rowIndex <= lastRow && pasteEnd.rowIndex >= firstRow &&
+          columnIndex <= lastColumn && pasteEnd.columnIndex >= firstColumn
+        ) {
+          setClipboardRange(null);
+        }
+      }
     }
 
-    selectArea(activeCell, {
-      rowIndex: rowIndex + block.length - 1,
-      columnIndex: columnIndex + block[0].length - 1,
-    });
+    selectArea(activeCell, pasteEnd);
   }
 
   return (
