@@ -72,5 +72,35 @@ export async function authenticate(
     return { email, checkEmail: true };
   }
 
+  const { data: profile, error: lookupError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", data.session.user.id)
+    .maybeSingle();
+
+  if (lookupError) return { email, error: "Couldn't load your profile. Try again." };
+  redirect(profile ? "/" : "/sign-up");
+}
+
+export async function createProfile(
+  _previous: { username: string; error?: string },
+  form: FormData,
+) {
+  const value = form.get("username");
+  const username = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    return { username, error: "Use 3–20 letters, numbers or underscores." };
+  }
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user?.email_confirmed_at) redirect("/sign-in");
+
+  // The database supplies the current user's ID and enforces uniqueness.
+  const { error } = await supabase.from("profiles").insert({ username });
+  if (error?.code === "23505") {
+    return { username, error: "That username is taken. Try another." };
+  }
+  if (error) return { username, error: "Couldn't save your username. Try again." };
   redirect("/");
 }
