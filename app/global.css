@@ -11,8 +11,7 @@
   --color-panel: var(--color-gray-50);
   --color-panel-border: var(--color-gray-300);
   --color-accent: #217346;
-  --color-button-secondary: var(--color-gray-100);
-  --color-button-secondary-hover: color-mix(in srgb, var(--color-button-secondary) 95%, black);
+  --color-button-secondary-hover: var(--color-gray-200);
 
   --color-worksheet: var(--color-page);
   --color-cell-text: #111;

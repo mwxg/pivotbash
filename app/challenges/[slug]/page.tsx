@@ -9,20 +9,21 @@ export default async function ChallengeOverview({ params }: { params: Promise<{ 
   if (!challenge) notFound();
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 px-5 py-12">
-      <Link href="/solo" className={buttonStyles.secondary}>Back to Solo</Link>
-      <h1 className="text-3xl font-bold text-heading">{challenge.title}</h1>
-      <p className="font-mono text-sm text-muted">
-        By {challenge.creator} · Recommended time {challenge.recommendedTime}s
-      </p>
-      <p className="font-mono text-xl">{challenge.instructions}</p>
-      {challenge.description && <p className="text-sm text-muted">{challenge.description}</p>}
-      <Link
-        href={`/challenges/${slug}/play`}
-        className={buttonStyles.primary}
-      >
-        Start challenge
+    <>
+      <Link href="/solo" className={`${buttonStyles.secondary} m-2`}>
+        Back to Solo
       </Link>
-    </div>
+      <div className="mx-auto max-w-2xl space-y-6 px-5 py-12">
+        <h1 className="text-3xl font-bold text-heading">{challenge.title}</h1>
+        <p className="font-mono text-sm text-muted">
+          By {challenge.creator} · Recommended time {challenge.recommendedTime}s
+        </p>
+        <p className="font-mono text-xl">{challenge.instructions}</p>
+        {challenge.description && <p className="text-sm text-muted">{challenge.description}</p>}
+        <Link href={`/challenges/${slug}/play`} className={buttonStyles.primary}>
+          Start challenge
+        </Link>
+      </div>
+    </>
   );
 }
