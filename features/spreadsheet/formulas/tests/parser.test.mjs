@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parseFormula } from "../parser.ts";
+import { formatReference } from "../references.ts";
+import { FormulaSyntaxError } from "../types.ts";
+
+// Compact prefix notation makes the grouping in each tree explicit.
+function tree(node) {
+  switch (node.type) {
+    case "number": return node.value;
+    case "reference": return formatReference(node.reference);
+    case "unary": return [node.operator, tree(node.operand)];
+    case "binary": return [node.operator, tree(node.left), tree(node.right)];
+  }
+}
+
+test("parentheses override arithmetic precedence", () => {
+  assert.deepEqual(tree(parseFormula("=2+3*4^5")), ["+", 2, ["*", 3, ["^", 4, 5]]]);
+  assert.deepEqual(tree(parseFormula("=(2+3)*4")), ["*", ["+", 2, 3], 4]);
+});
+
+test("operators with equal precedence associate to the left", () => {
+  assert.deepEqual(tree(parseFormula("=8/4*2")), ["*", ["/", 8, 4], 2]);
+  assert.deepEqual(tree(parseFormula("=2^3^2")), ["^", ["^", 2, 3], 2]);
+  assert.deepEqual(tree(parseFormula("=8-4+2")), ["+", ["-", 8, 4], 2]);
+});
+
+test("prefix signs bind before percent and exponentiation", () => {
+  assert.deepEqual(tree(parseFormula("=-2^2")), ["^", ["-", 2], 2]);
+  assert.deepEqual(tree(parseFormula("=-50%^+2")), ["^", ["%", ["-", 50]], ["+", 2]]);
+  assert.deepEqual(tree(parseFormula("=2^-3")), ["^", 2, ["-", 3]]);
+  assert.deepEqual(tree(parseFormula("=(1+2)%")), ["%", ["+", 1, 2]]);
+});
+
+test("mixed references retain both locks regardless of case", () => {
+  assert.deepEqual(tree(parseFormula("= a1 + $b2 * (c$3 - $d$4) ")),
+    ["+", "A1", ["*", "$B2", ["-", "C$3", "$D$4"]]]);
+});
+
+test("missing operands, unmatched groups and trailing tokens fail at the offending offset", () => {
+  for (const [input, position] of [
+    ["=", 1], ["=()", 2], ["=1+", 3], ["=(1", 3], ["=2)", 2], ["=1 2", 3],
+    ["=2(3)", 2], ["=1..2", 3], ["=A1 B2", 4], ["=1*/2", 3], ["=%2", 1],
+  ]) {
+    assert.throws(() => parseFormula(input),
+      error => error instanceof FormulaSyntaxError && error.position === position, input);
+  }
+});
+
+test("excessive nesting produces a controlled syntax error", () => {
+  assert.throws(() => parseFormula("=" + "(".repeat(5000) + "1" + ")".repeat(5000)), FormulaSyntaxError);
+});

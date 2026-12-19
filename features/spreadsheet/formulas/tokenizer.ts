@@ -1,0 +1,45 @@
+import { parseReference } from "./references.ts";
+import { FormulaSyntaxError, type FormulaToken } from "./types.ts";
+
+// offsets include the leading =
+// the end offset is exclusive
+export function tokenizeFormula(source: string): FormulaToken[] {
+  if (!source.startsWith("=")) throw new FormulaSyntaxError("Expected '='", 0);
+
+  const tokens: FormulaToken[] = [];
+  const number = /(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/y;
+  const address = /[$a-zA-Z][$a-zA-Z0-9]*/y;
+  let start = 1;
+  while (start < source.length) {
+    const symbol = source[start];
+    if (/\s/.test(symbol)) {
+      start++;
+      continue;
+    }
+    if (symbol === "+" || symbol === "-" || symbol === "*" || symbol === "/" ||
+        symbol === "^" || symbol === "%" || symbol === "(" || symbol === ")") {
+      tokens.push({ type: "symbol", symbol, start, end: start + 1 });
+      start++;
+      continue;
+    }
+
+    number.lastIndex = start;
+    const literal = number.exec(source);
+    if (literal) {
+      const value = Number(literal[0]);
+      if (!Number.isFinite(value)) throw new FormulaSyntaxError("Number out of range", start);
+      tokens.push({ type: "number", value, start, end: number.lastIndex });
+      start = number.lastIndex;
+      continue;
+    }
+
+    address.lastIndex = start;
+    const name = address.exec(source);
+    if (!name) throw new FormulaSyntaxError("Unexpected character", start);
+    const reference = parseReference(name[0]);
+    if (!reference) throw new FormulaSyntaxError("Expected a cell reference", start);
+    tokens.push({ type: "reference", reference, start, end: address.lastIndex });
+    start = address.lastIndex;
+  }
+  return tokens;
+}
