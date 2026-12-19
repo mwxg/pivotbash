@@ -5,6 +5,8 @@
 }
 
 @theme inline {
+  --font-sans: var(--font-fira-sans), sans-serif;
+  --font-mono: var(--font-fira-code), monospace;
   --color-worksheet-selection: var(--worksheet-selection-color);
   --color-worksheet-selection-header: color-mix(in srgb, var(--worksheet-selection-color) 18%, white);
 }
