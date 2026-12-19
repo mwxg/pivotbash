@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, type ChangeEvent, type Clipboar
 import { WorksheetRow, displayCellValue, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
 import { useWorksheetContext } from "./WorksheetContext";
+import { useMouseSelection } from "./useMouseSelection";
 import type { CellPosition } from "./workbook";
 
 const up = { rowIndex: -1, columnIndex: 0 };
@@ -18,7 +19,9 @@ const arrowDirections = new Map<string, CellPosition>([
 ]);
 
 export function Worksheet() {
-  const { state, actions, focusSelectedCell, finishEditOnBlur } = useWorksheetContext();
+  const controller = useWorksheetContext();
+  const handleMouseDown = useMouseSelection(controller);
+  const { state, actions, focusSelectedCell, finishEditOnBlur } = controller;
   const { sheet, editable, activeCell, edit, clipboardRange, pasteMessage, saveEnabled } = state;
   const { firstRow, lastRow, firstColumn, lastColumn } = state.selectionBounds;
   const { selectCell, startEdit, finishEdit, moveSelection, extendSelection, updateDraft } = actions;
@@ -73,6 +76,8 @@ export function Worksheet() {
   }
 
   function handleCellClick(event: MouseEvent<HTMLTableElement>) {
+    // preserve keyboard and assistive clicks without collapsing a mouse drag
+    if (event.detail !== 0) return;
     const cell = getCellButton(event.target);
     if (!cell) return;
 
@@ -177,6 +182,7 @@ export function Worksheet() {
           onCopy={handleClipboardWrite}
           onCut={handleClipboardWrite}
           onPaste={handlePaste}
+          onMouseDown={handleMouseDown}
           onClick={handleCellClick}
           onDoubleClick={handleCellDoubleClick}
           onKeyDown={handleKeyDown}
