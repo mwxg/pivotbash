@@ -166,11 +166,11 @@ export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, 
   }
 
   function handleClipboardWrite(event: ClipboardEvent<HTMLTableElement>) {
-    if (edit) return;
-    if (!editable && event.type === "cut") {
+    if (!editable) {
       event.preventDefault();
       return;
     }
+    if (edit) return;
 
     const block = getSelectedCells();
     if (!block[0]?.length) return;
