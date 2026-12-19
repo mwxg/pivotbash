@@ -4,11 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { buttonStyles } from "@/components/buttonStyles";
 import { authenticate, createProfile } from "./actions";
-
-const inputStyle =
-  "mt-1.5 block w-full rounded-md border border-panel-border bg-page px-3 py-2.5 text-base font-normal text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
-
-const submitStyle = `${buttonStyles.primary} w-full text-base disabled:cursor-not-allowed disabled:opacity-75`;
+import { inputStyle, submitStyle } from "./formStyles";
 
 export function UsernameForm() {
   const [state, action, pending] = useActionState(createProfile, {
@@ -136,9 +132,12 @@ export default function AuthForm({
             />
           </label>
         ) : (
-          <button type="button" disabled className="ml-auto block text-muted">
+            <Link
+              href="/forgot-password"
+              className="ml-auto block w-fit text-accent hover:underline"
+            >
             Forgot password?
-          </button>
+            </Link>
         )}
         {state.error && !pending && (
           <p role="alert" className="text-unsolved">
