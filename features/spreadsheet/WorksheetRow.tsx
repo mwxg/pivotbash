@@ -44,14 +44,21 @@ function containsColumn(column: number, first?: number, last?: number): boolean 
   return first !== undefined && last !== undefined && column >= first && column <= last;
 }
 
-function outlineEdges(column: number, first: number | undefined, last: number | undefined, top: boolean, bottom: boolean) {
+function outlineEdges(
+  column: number,
+  first: number | undefined,
+  last: number | undefined,
+  top: boolean,
+  bottom: boolean,
+  width: 1 | 2,
+) {
   if (!containsColumn(column, first, last)) return "";
 
   return [
-    top && "border-t-2",
-    bottom && "border-b-2",
-    column === first && "border-l-2",
-    column === last && "border-r-2",
+    top && (width === 1 ? "border-t" : "border-t-2"),
+    bottom && (width === 1 ? "border-b" : "border-b-2"),
+    column === first && (width === 1 ? "border-l" : "border-l-2"),
+    column === last && (width === 1 ? "border-r" : "border-r-2"),
   ].filter(Boolean).join(" ");
 }
 
@@ -102,8 +109,8 @@ export const WorksheetRow = memo(function WorksheetRow({
       {row.map(({ value, alignment }, columnIndex) => {
         const isActive = columnIndex === activeColumn;
         const isSelected = containsColumn(columnIndex, selectedFirst, selectedLast);
-        const selectedEdges = outlineEdges(columnIndex, selectedFirst, selectedLast, selectedTop, selectedBottom);
-        const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom);
+        const selectedEdges = outlineEdges(columnIndex, selectedFirst, selectedLast, selectedTop, selectedBottom, 2);
+        const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom, 1);
         const address = cellAddress(rowIndex, columnIndex);
         const displayValue = displayCellValue(value);
         const alignedCellClass = `${cellClass} ${alignmentClasses[alignment]}`;
@@ -124,7 +131,7 @@ export const WorksheetRow = memo(function WorksheetRow({
               {clipboardEdges && (
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute -inset-[5px] z-20 border-dashed border-worksheet-selection ${clipboardEdges}`}
+                  className={`pointer-events-none absolute inset-px z-20 border-dashed border-worksheet-selection ${clipboardEdges}`}
                 />
               )}
               <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
