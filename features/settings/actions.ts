@@ -26,6 +26,6 @@ export async function saveDisplayName(form: FormData) {
     return { name, error: "Unable to save your display name. Try again.", saved: false };
   }
 
-  revalidatePath("/settings");
+  revalidatePath("/(main)", "layout");
   return { name, error: "", saved: true };
 }

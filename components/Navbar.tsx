@@ -15,7 +15,7 @@ const itemStyle =
   "border-b-2 border-transparent px-2 py-4 hover:bg-nav-highlight aria-[current=page]:border-accent sm:px-5";
 
 type NavbarProps = {
-  account: { username: string | null } | null;
+  account: { name: string | null } | null;
 };
 
 export default function Navbar({ account }: NavbarProps) {
@@ -36,8 +36,8 @@ export default function Navbar({ account }: NavbarProps) {
           {label}
         </Link>
       ))}
-      {account?.username ? (
-        <AccountMenu username={account.username} className={itemStyle} />
+      {account?.name ? (
+        <AccountMenu name={account.name} className={itemStyle} />
       ) : (
         <Link href={account ? "/sign-up" : "/sign-in"} className={itemStyle}>
           {account ? "Finish registration" : "Sign in"}

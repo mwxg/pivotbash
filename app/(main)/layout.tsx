@@ -6,7 +6,7 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
   const account = await getAccount();
   return (
     <>
-      <Navbar account={account ? { username: account.username } : null} />
+      <Navbar account={account ? { name: account.displayName || account.username } : null} />
       <main>{children}</main>
     </>
   );

@@ -54,7 +54,6 @@ export default function DisplayNameForm({ initialName, username }: Props) {
         Use up to 30 characters or leave blank to use your username.
       </p>
       <p id="name-status" role="status" className="text-sm text-muted">
-        {tooLong && "Use up to 30 characters."}
         {!pending && draft === null && state.error}
         {!pending && draft === null && state.saved && "Display name saved."}
       </p>

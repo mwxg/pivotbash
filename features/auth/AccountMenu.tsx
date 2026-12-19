@@ -9,10 +9,10 @@ const itemStyle =
   "flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-nav-highlight focus-visible:outline-accent";
 
 export default function AccountMenu({
-  username,
+  name,
   className,
 }: {
-  username: string;
+  name: string;
   className: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -55,7 +55,7 @@ export default function AccountMenu({
         onClick={() => setOpen(!open)}
         className={`${className} flex cursor-pointer items-center gap-1.5 aria-expanded:bg-nav-highlight`}
       >
-        {username}
+        {name}
         <ChevronDown size={16} aria-hidden />
       </button>
       {open && (
