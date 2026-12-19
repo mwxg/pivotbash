@@ -332,7 +332,8 @@ export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, 
       <div className="isolate max-h-[70vh] overflow-auto scroll-pt-6 scroll-pl-8">
         <table
           aria-label="Worksheet"
-          className="w-max border-collapse bg-worksheet"
+          data-readonly={!editable}
+          className="w-max border-collapse bg-worksheet data-[readonly=true]:[--worksheet-selection-color:var(--color-gray-500)]"
           onCopy={handleClipboardWrite}
           onCut={handleClipboardWrite}
           onPaste={handlePaste}
