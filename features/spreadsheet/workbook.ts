@@ -18,6 +18,18 @@ export type Workbook = {
   sheets: Sheet[];
 };
 
+export function columnLabel(columnIndex: number): string {
+  let label = "";
+  for (let n = columnIndex + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    label = String.fromCharCode(65 + (n - 1) % 26) + label;
+  }
+  return label;
+}
+
+export function cellAddress(rowIndex: number, columnIndex: number): string {
+  return `${columnLabel(columnIndex)}${rowIndex + 1}`;
+}
+
 export function createCell(
   value: CellValue,
   alignment: CellAlignment = typeof value === "number" ? "right" : "left",

@@ -1,3 +1,4 @@
+import { NameBox } from "./NameBox";
 import { Ribbon } from "./ribbon/Ribbon";
 import { Worksheet } from "./Worksheet";
 import { WorksheetContext } from "./WorksheetContext";
@@ -40,7 +41,12 @@ function WorksheetEditor({
 
   return (
     <WorksheetContext.Provider value={controller}>
-      {showRibbon && workbook.editable && <Ribbon />}
+      {showRibbon && workbook.editable && (
+        <>
+          <Ribbon />
+          <NameBox />
+        </>
+      )}
       <Worksheet />
     </WorksheetContext.Provider>
   );

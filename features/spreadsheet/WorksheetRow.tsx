@@ -1,5 +1,5 @@
 import { memo, type ChangeEvent } from "react";
-import type { Cell, CellAlignment, CellPosition } from "./workbook";
+import { cellAddress, type Cell, type CellAlignment, type CellPosition } from "./workbook";
 
 type WorksheetRowProps = {
   row: Cell[];
@@ -82,7 +82,11 @@ export const WorksheetRow = memo(function WorksheetRow({
     <tr>
       <th
         scope="row"
-        className={`sticky left-0 z-10 min-w-8 ${headerBackground}`}
+        className={`sticky left-0 z-30 min-w-8 ${headerBackground} ${
+          selectedFirst !== undefined
+            ? "after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:border-r-2 after:border-worksheet-selection"
+            : ""
+        }`}
       >
         <button
           type="button"
@@ -100,7 +104,7 @@ export const WorksheetRow = memo(function WorksheetRow({
         const isSelected = containsColumn(columnIndex, selectedFirst, selectedLast);
         const selectedEdges = outlineEdges(columnIndex, selectedFirst, selectedLast, selectedTop, selectedBottom);
         const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom);
-        const address = `${String.fromCharCode(65 + columnIndex)}${rowIndex + 1}`;
+        const address = cellAddress(rowIndex, columnIndex);
         const displayValue = displayCellValue(value);
         const alignedCellClass = `${cellClass} ${alignmentClasses[alignment]}`;
         const isEditing = columnIndex === editColumn;
@@ -108,19 +112,19 @@ export const WorksheetRow = memo(function WorksheetRow({
         return (
           <td
             key={columnIndex}
-            className={`border border-gridline p-0${isSelected && !isActive ? " bg-range-fill" : ""}`}
+            className={`relative border border-gridline p-0${isSelected && !isActive ? " bg-range-fill" : ""}`}
           >
             <div className="relative">
               {selectedEdges && (
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute -inset-0.5 z-30 border-worksheet-selection ${selectedEdges}`}
+                  className={`pointer-events-none absolute -inset-0.5 z-10 border-worksheet-selection ${selectedEdges}`}
                 />
               )}
               {clipboardEdges && (
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute -inset-[5px] z-40 border-dashed border-worksheet-selection ${clipboardEdges}`}
+                  className={`pointer-events-none absolute -inset-[5px] z-20 border-dashed border-worksheet-selection ${clipboardEdges}`}
                 />
               )}
               <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">

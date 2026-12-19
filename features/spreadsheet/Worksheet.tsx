@@ -5,7 +5,7 @@ import { WorksheetRow, displayCellValue, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
 import { useWorksheetContext } from "./WorksheetContext";
 import { useMouseSelection } from "./useMouseSelection";
-import type { CellPosition } from "./workbook";
+import { columnLabel, type CellPosition } from "./workbook";
 
 const up = { rowIndex: -1, columnIndex: 0 };
 const down = { rowIndex: 1, columnIndex: 0 };
@@ -217,13 +217,15 @@ export function Worksheet() {
         >
           <thead>
             <tr>
-              <td className="sticky top-0 left-0 z-20 bg-worksheet" />
+              <td className="sticky top-0 left-0 z-40 bg-worksheet" />
               {columns.map((_, columnIndex) => (
                 <th
                   key={columnIndex}
                   scope="col"
-                  className={`sticky top-0 z-10 h-6 text-center ${
-                    columnIndex >= firstColumn && columnIndex <= lastColumn ? selectedColumnBackground : "bg-worksheet"
+                  className={`sticky top-0 z-30 h-6 text-center ${
+                    columnIndex >= firstColumn && columnIndex <= lastColumn
+                      ? `${selectedColumnBackground} after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-worksheet-selection`
+                      : "bg-worksheet"
                   }`}
                 >
                   <button
@@ -231,10 +233,10 @@ export function Worksheet() {
                     tabIndex={-1}
                     data-header="column"
                     data-index={columnIndex}
-                    aria-label={`Select column ${String.fromCharCode(65 + columnIndex)}`}
+                    aria-label={`Select column ${columnLabel(columnIndex)}`}
                     className="block h-full w-full cursor-pointer select-none hover:bg-nav-highlight"
                   >
-                    {String.fromCharCode(65 + columnIndex)}
+                    {columnLabel(columnIndex)}
                   </button>
                 </th>
               ))}
