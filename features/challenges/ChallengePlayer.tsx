@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { buttonStyles } from "@/components/buttonStyles";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { haveSameWorkbookValues } from "../spreadsheet/compare-workbooks";
 import { WorkbookEditor } from "../spreadsheet/WorkbookEditor";
@@ -37,7 +38,7 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
     }
   }
 
-  function restart() {
+  function playAgain() {
     setWorkbook(challenge.startingWorkbook);
     setFinishTime(null);
     setAttempt((current) => current + 1);
@@ -50,12 +51,20 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
           <h1 className="text-2xl font-semibold text-heading">{challenge.title}</h1>
           <p>{challenge.instructions}</p>
         </div>
-        <div className="flex items-center gap-5">
-          {finishTime === null && <Timer key={attempt} startedAt={startedAt} />}
-          <button type="button" onClick={restart} className="rounded-md bg-accent px-4 py-2 text-page">
-            {finishTime === null ? "Restart" : "Play again"}
-          </button>
-          <Link href="/solo" className="text-accent hover:underline">Back to Solo</Link>
+        <div className="flex flex-wrap items-center gap-3">
+          {finishTime === null ? (
+            <>
+              <Timer key={attempt} startedAt={startedAt} />
+              <Link href={`/challenges/${challenge.slug}`} className={buttonStyles.primary}>
+                Restart
+              </Link>
+            </>
+          ) : (
+            <button type="button" onClick={playAgain} className={buttonStyles.primary}>
+              Play again
+            </button>
+          )}
+          <Link href="/solo" className={buttonStyles.secondary}>Back to Solo</Link>
         </div>
       </div>
       {finishTime === null ? (
