@@ -32,9 +32,9 @@ html::-webkit-scrollbar {
 
   --animate-divider-marquee: divider-marquee 40s linear infinite;
   --animate-unsolved: unsolved 900ms ease-in-out both;
-  --animate-completion: completion 250ms ease-out both;
+  --animate-overlay-card: overlay-card 250ms ease-out both;
 
-  @keyframes completion {
+  @keyframes overlay-card {
     from { opacity: 0; }
     to { opacity: 1; }
   }

@@ -1,6 +1,7 @@
 "use client";
 
-import { MoveLeft, RotateCcw, X } from "lucide-react";
+import { MoveLeft, RotateCcw } from "lucide-react";
+import { OverlayCard } from "@/components/OverlayCard";
 import Link from "next/link";
 import { buttonStyles } from "@/components/buttonStyles";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -99,25 +100,18 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
             </strong>
           )}
         </div>
-        {resultsVisible && finishTime !== null && (
-          <section className="pointer-events-auto relative col-start-1 row-start-1 rounded-lg border border-panel-border bg-panel px-8 py-12 text-center shadow-lg motion-safe:animate-completion">
-            <button
-              type="button"
-              aria-label="Close challenge results"
-              onClick={() => setResultsVisible(false)}
-              className="absolute top-2 right-2 cursor-pointer rounded-md p-2 text-muted hover:bg-button-secondary-hover"
-            >
-              <X size={20} aria-hidden="true" />
-            </button>
-            <div role="status">
-              <h2 className="text-2xl font-semibold text-accent">Challenge complete</h2>
-              <p className="mt-3 font-mono text-muted">
-                Your time {(finishTime / 1000).toFixed(2)}s · Recommended time {challenge.recommendedTime}s
-              </p>
-            </div>
-          </section>
-        )}
       </div>
+      {resultsVisible && finishTime !== null && (
+        <OverlayCard
+          header="Challenge complete"
+          lines={[
+            `Your time: ${(finishTime / 1000).toFixed(2)}s`,
+            `Recommended time: ${challenge.recommendedTime}s`,
+          ]}
+          closeLabel="Close challenge results"
+          onClose={() => setResultsVisible(false)}
+        />
+      )}
     </div>
   );
 }
