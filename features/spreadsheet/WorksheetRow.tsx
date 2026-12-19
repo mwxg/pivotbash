@@ -84,7 +84,16 @@ export const WorksheetRow = memo(function WorksheetRow({
         scope="row"
         className={`sticky left-0 z-10 min-w-8 ${headerBackground}`}
       >
-        {rowIndex + 1}
+        <button
+          type="button"
+          tabIndex={-1}
+          data-header="row"
+          data-index={rowIndex}
+          aria-label={`Select row ${rowIndex + 1}`}
+          className="block h-6 w-full cursor-pointer select-none hover:bg-nav-highlight"
+        >
+          {rowIndex + 1}
+        </button>
       </th>
       {row.map(({ value, alignment }, columnIndex) => {
         const isActive = columnIndex === activeColumn;

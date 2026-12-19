@@ -76,6 +76,22 @@ export function Worksheet() {
   }
 
   function handleCellClick(event: MouseEvent<HTMLTableElement>) {
+    if (event.target instanceof HTMLButtonElement && event.target.dataset.header) {
+      const { header, index } = event.target.dataset;
+      const target = Number(index);
+      const first = header === "row"
+        ? { rowIndex: target, columnIndex: 0 }
+        : { rowIndex: 0, columnIndex: target };
+      const anchor = event.shiftKey ? activeCell : first;
+      if (header === "row") actions.selectRow(anchor.rowIndex, target, anchor);
+      else actions.selectColumn(anchor.columnIndex, target, anchor);
+
+      // Keep keyboard shortcuts on the grid without scrolling back to A or 1.
+      event.currentTarget.tBodies[0].rows[anchor.rowIndex].cells[anchor.columnIndex + 1]
+        .querySelector("button")?.focus({ preventScroll: true });
+      return;
+    }
+
     // preserve keyboard and assistive clicks without collapsing a mouse drag
     if (event.detail !== 0) return;
     const cell = getCellButton(event.target);
@@ -210,7 +226,16 @@ export function Worksheet() {
                     columnIndex >= firstColumn && columnIndex <= lastColumn ? selectedColumnBackground : "bg-worksheet"
                   }`}
                 >
-                  {String.fromCharCode(65 + columnIndex)}
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    data-header="column"
+                    data-index={columnIndex}
+                    aria-label={`Select column ${String.fromCharCode(65 + columnIndex)}`}
+                    className="block h-full w-full cursor-pointer select-none hover:bg-nav-highlight"
+                  >
+                    {String.fromCharCode(65 + columnIndex)}
+                  </button>
                 </th>
               ))}
             </tr>

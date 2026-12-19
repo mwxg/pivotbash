@@ -137,21 +137,29 @@ export function useWorksheet({
       .map((row) => row.slice(firstColumn, lastColumn + 1));
   }
 
-  function selectRow() {
+  function selectRow(
+    start = selectionStart.rowIndex,
+    end = selectionEnd.rowIndex,
+    focus = activeCell,
+  ) {
     if (edit || !columns.length) return;
     selectArea(
-      { rowIndex: selectionStart.rowIndex, columnIndex: 0 },
-      { rowIndex: selectionEnd.rowIndex, columnIndex: columns.length - 1 },
-      activeCell,
+      { rowIndex: start, columnIndex: 0 },
+      { rowIndex: end, columnIndex: columns.length - 1 },
+      focus,
     );
   }
 
-  function selectColumn() {
+  function selectColumn(
+    start = selectionStart.columnIndex,
+    end = selectionEnd.columnIndex,
+    focus = activeCell,
+  ) {
     if (edit || !columns.length) return;
     selectArea(
-      { rowIndex: 0, columnIndex: selectionStart.columnIndex },
-      { rowIndex: sheet.cells.length - 1, columnIndex: selectionEnd.columnIndex },
-      activeCell,
+      { rowIndex: 0, columnIndex: start },
+      { rowIndex: sheet.cells.length - 1, columnIndex: end },
+      focus,
     );
   }
 
