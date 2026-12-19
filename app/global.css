@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+*,
+*::before,
+*::after {
+  cursor: cell;
+}
+
 html::-webkit-scrollbar {
   width: 0;
 }
