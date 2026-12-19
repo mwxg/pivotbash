@@ -5,7 +5,7 @@ import { createSheet } from "@/features/spreadsheet/workbook";
 import { WorkbookEditor } from "@/features/spreadsheet/WorkbookEditor";
 
 export default function Sandbox() {
-  const [workbook, setWorkbook] = useState(() => ({ sheets: [createSheet(50, 26)] }));
+  const [workbook, setWorkbook] = useState(() => ({ editable: true, sheets: [createSheet(50, 26)] }));
 
   return (
     <div className="p-2">

@@ -10,6 +10,8 @@ type WorkbookEditorProps = {
 export function WorkbookEditor({ workbook, onWorkbookChange, autoFocus }: WorkbookEditorProps) {
   return (
     <Worksheet
+      key={String(workbook.editable)}
+      editable={workbook.editable}
       autoFocus={autoFocus}
       sheet={workbook.sheets[0]}
       onCellChange={(rowIndex, columnIndex, value) => {

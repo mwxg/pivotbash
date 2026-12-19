@@ -14,6 +14,7 @@ export type Sheet = {
 };
 
 export type Workbook = {
+  editable: boolean;
   sheets: Sheet[];
 };
 
@@ -76,6 +77,7 @@ export function pasteCells(
   cutSource?: CellPosition,
 ): Workbook {
   const sheet = workbook.sheets[sheetIndex];
+  if (workbook.editable === false) return workbook;
   if (!sheet || !canPasteCells(sheet, rowIndex, columnIndex, block)) return workbook;
 
   const source = cutSource && block.every((row, rowOffset) => row.every((cell, columnOffset) => {
@@ -84,6 +86,7 @@ export function pasteCells(
   })) ? cutSource : undefined;
 
   return {
+    ...workbook,
     sheets: workbook.sheets.map((current, currentSheet) =>
       currentSheet === sheetIndex
         ? {

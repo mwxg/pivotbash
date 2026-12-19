@@ -19,6 +19,6 @@ export const copyAndPaste: Challenge = {
   instructions: "Copy the contents of A1:A5 into B1:B5.",
   description: "Try to copy all five cells at once.",
   recommendedTime: 15,
-  startingWorkbook: { sheets: [startingSheet] },
-  answerWorkbook: { sheets: [answerSheet] },
+  startingWorkbook: { editable: true, sheets: [startingSheet] },
+  answerWorkbook: { editable: false, sheets: [answerSheet] },
 };

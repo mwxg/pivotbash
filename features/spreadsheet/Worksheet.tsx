@@ -16,6 +16,7 @@ type ClipboardRange =
   | { kind: "cut"; bounds: CellBounds; cutId: string };
 
 type WorksheetProps = {
+  editable: boolean;
   autoFocus?: boolean;
   sheet: Sheet;
   onCellChange: (rowIndex: number, columnIndex: number, value: CellValue) => void;
@@ -40,7 +41,7 @@ function createSelectionState(
   return { selection, activeCell };
 }
 
-export function Worksheet({ sheet, onCellChange, onWriteCells, autoFocus = false }: WorksheetProps) {
+export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, autoFocus = false }: WorksheetProps) {
   const columns = sheet.cells[0] ?? [];
 
   const [{ selection, activeCell }, setSelectionState] = useState(() =>
@@ -92,6 +93,7 @@ export function Worksheet({ sheet, onCellChange, onWriteCells, autoFocus = false
   }
 
   function startEdit(rowIndex: number, columnIndex: number, draft: string) {
+    if (!editable) return;
     selectCell(rowIndex, columnIndex);
     setEdit({ rowIndex, columnIndex, draft });
   }
@@ -141,6 +143,10 @@ export function Worksheet({ sheet, onCellChange, onWriteCells, autoFocus = false
 
   function handleClipboardWrite(event: ClipboardEvent<HTMLTableElement>) {
     if (edit) return;
+    if (!editable && event.type === "cut") {
+      event.preventDefault();
+      return;
+    }
 
     const block = getSelectedCells();
     if (!block[0]?.length) return;
@@ -157,7 +163,7 @@ export function Worksheet({ sheet, onCellChange, onWriteCells, autoFocus = false
   }
 
   function handlePaste(event: ClipboardEvent<HTMLTableElement>) {
-    if (edit) return;
+    if (edit || !editable) return;
 
     const payload = readClipboardCells(event.clipboardData);
     if (!payload) return;
@@ -280,6 +286,8 @@ export function Worksheet({ sheet, onCellChange, onWriteCells, autoFocus = false
       else moveSelection(rowIndex, columnIndex, direction);
       return;
     }
+
+    if (!editable) return;
 
     if (event.key === "Delete") {
       event.preventDefault();
