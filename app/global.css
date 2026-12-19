@@ -1,6 +1,22 @@
 @import "tailwindcss";
 
 @theme {
+  --color-page: #fff;
+  --color-foreground: #000;
+  --color-heading: var(--color-gray-900);
+  --color-navigation: var(--color-gray-700);
+  --color-muted: var(--color-gray-600);
+  --color-marquee: var(--color-gray-400);
+  --color-divider: var(--color-gray-200);
+  --color-panel: var(--color-gray-50);
+  --color-panel-border: var(--color-gray-300);
+  --color-accent: #217346;
+
+  --color-worksheet: var(--color-page);
+  --color-cell-text: #111;
+  --color-gridline: #aaa;
+  --color-range-fill: var(--color-gray-200);
+
   --animate-divider-marquee: divider-marquee 40s linear infinite;
 
   @keyframes divider-marquee {
@@ -11,12 +27,12 @@
 }
 
 :root {
-  --worksheet-selection-color: #217346;
+  --worksheet-selection-color: var(--color-accent);
 }
 
 @theme inline {
   --font-sans: var(--font-fira-sans), sans-serif;
   --font-mono: var(--font-fira-code), monospace;
   --color-worksheet-selection: var(--worksheet-selection-color);
-  --color-worksheet-selection-header: color-mix(in srgb, var(--worksheet-selection-color) 18%, white);
+  --color-worksheet-selection-header: color-mix(in srgb, var(--worksheet-selection-color) 18%, var(--color-worksheet));
 }

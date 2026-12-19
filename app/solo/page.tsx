@@ -4,9 +4,9 @@ import { DividerMarquee } from "@/components/DividerMarquee";
 function ChallengeSection({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-4 text-2xl font-semibold text-gray-900">{title}</h2>
+      <h2 className="mb-4 text-2xl font-semibold text-heading">{title}</h2>
       {children ?? (
-        <p className="rounded-lg border border-dashed border-gray-300 bg-gray-50 py-12 text-center font-mono text-sm text-gray-600">
+        <p className="rounded-lg border border-dashed border-panel-border bg-panel py-12 text-center font-mono text-sm text-muted">
           Nothing to see here...
         </p>
       )}

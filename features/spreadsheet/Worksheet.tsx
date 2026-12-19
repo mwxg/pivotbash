@@ -292,14 +292,14 @@ export function Worksheet({ sheet, onCellChange, onWriteCells }: WorksheetProps)
   const clipboardBounds = clipboardRange?.bounds;
   const selectedColumnBackground = firstRow === 0 && lastRow === sheet.cells.length - 1
     ? "bg-worksheet-selection-header"
-    : "bg-gray-200";
+    : "bg-range-fill";
 
   return (
     <>
       <div className="isolate max-h-[70vh] overflow-auto scroll-pt-6 scroll-pl-8">
         <table
           aria-label="Worksheet"
-          className="w-max border-collapse"
+          className="w-max border-collapse bg-worksheet"
           onCopy={handleClipboardWrite}
           onCut={handleClipboardWrite}
           onPaste={handlePaste}
@@ -312,13 +312,13 @@ export function Worksheet({ sheet, onCellChange, onWriteCells }: WorksheetProps)
         >
           <thead>
             <tr>
-              <td className="sticky top-0 left-0 z-20 bg-white" />
+              <td className="sticky top-0 left-0 z-20 bg-worksheet" />
               {columns.map((_, columnIndex) => (
                 <th
                   key={columnIndex}
                   scope="col"
                   className={`sticky top-0 z-10 h-6 text-center ${
-                    columnIndex >= firstColumn && columnIndex <= lastColumn ? selectedColumnBackground : "bg-white"
+                    columnIndex >= firstColumn && columnIndex <= lastColumn ? selectedColumnBackground : "bg-worksheet"
                   }`}
                 >
                   {String.fromCharCode(65 + columnIndex)}

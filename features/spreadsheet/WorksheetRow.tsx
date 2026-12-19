@@ -20,7 +20,7 @@ type WorksheetRowProps = {
   onDraftChange: (event: ChangeEvent<HTMLInputElement>) => void;
 };
 
-const cellClass = "absolute inset-0 block h-full w-full border-0 bg-transparent px-px whitespace-pre text-[#111] focus:outline-none";
+const cellClass = "absolute inset-0 block h-full w-full border-0 bg-transparent px-px whitespace-pre text-cell-text focus:outline-none";
 const alignmentClasses: Record<CellAlignment, string> = {
   left: "text-left",
   center: "text-center",
@@ -76,7 +76,7 @@ export const WorksheetRow = memo(function WorksheetRow({
   const selectedWholeRow = selectedFirst === 0 && selectedLast === row.length - 1;
   const headerBackground = selectedWholeRow
     ? "bg-worksheet-selection-header"
-    : selectedFirst === undefined ? "bg-white" : "bg-gray-200";
+    : selectedFirst === undefined ? "bg-worksheet" : "bg-range-fill";
 
   return (
     <tr>
@@ -99,7 +99,7 @@ export const WorksheetRow = memo(function WorksheetRow({
         return (
           <td
             key={columnIndex}
-            className={`border border-[#aaa] p-0${isSelected && !isActive ? " bg-gray-200" : ""}`}
+            className={`border border-gridline p-0${isSelected && !isActive ? " bg-range-fill" : ""}`}
           >
             <div className="relative">
               {selectedEdges && (

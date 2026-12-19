@@ -19,7 +19,7 @@ export function DividerMarquee({ items = defaultItems }: { items?: readonly stri
   return (
     <div
       role="separator"
-      className="flex overflow-hidden font-mono text-sm text-gray-400 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+      className="flex overflow-hidden font-mono text-sm text-marquee [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
     >
       {[0, 1].map((copy) => (
         <div
