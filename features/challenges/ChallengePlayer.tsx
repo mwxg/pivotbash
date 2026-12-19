@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { MoveLeft, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { buttonStyles } from "@/components/buttonStyles";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -76,7 +76,10 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
               <RotateCcw aria-hidden="true" />
             </button>
           )}
-          <Link href="/solo" className={buttonStyles.primary}>Back to Solo</Link>
+          <Link href="/solo" className={`${buttonStyles.primary} gap-2`}>
+            <MoveLeft size={18} aria-hidden="true" />
+            Back to Solo
+          </Link>
         </div>
       </div>
       {finishTime === null ? (

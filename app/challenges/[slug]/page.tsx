@@ -1,3 +1,4 @@
+import { MoveLeft, Play } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buttonStyles } from "@/components/buttonStyles";
@@ -10,7 +11,8 @@ export default async function ChallengeOverview({ params }: { params: Promise<{ 
 
   return (
     <>
-      <Link href="/solo" className={`${buttonStyles.secondary} m-2`}>
+      <Link href="/solo" className={`${buttonStyles.secondary} m-2 gap-2`}>
+        <MoveLeft size={18} aria-hidden="true" />
         Back to Solo
       </Link>
       <div className="mx-auto max-w-2xl space-y-6 px-5 py-12">
@@ -20,8 +22,9 @@ export default async function ChallengeOverview({ params }: { params: Promise<{ 
         </p>
         <p className="font-mono text-xl">{challenge.instructions}</p>
         {challenge.description && <p className="text-sm text-muted">{challenge.description}</p>}
-        <Link href={`/challenges/${slug}/play`} className={buttonStyles.primary}>
-          Start challenge
+        <Link href={`/challenges/${slug}/play`} className={`${buttonStyles.primary} gap-2`}>
+          Start
+          <Play size={18} aria-hidden="true" />
         </Link>
       </div>
     </>
