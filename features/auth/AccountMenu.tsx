@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Settings, SquareArrowLeftExit } from "lucide-react";
+import { ChevronDown, Settings, SquareArrowLeftExit, User } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { logOut } from "./actions";
@@ -53,8 +53,9 @@ export default function AccountMenu({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={`${className} flex cursor-pointer items-center gap-1.5 aria-expanded:bg-nav-highlight`}
+        className={`${className} cursor-pointer aria-expanded:bg-nav-highlight`}
       >
+        <User size={18} aria-hidden />
         {name}
         <ChevronDown size={16} aria-hidden />
       </button>
