@@ -137,6 +137,24 @@ export function useWorksheet({
       .map((row) => row.slice(firstColumn, lastColumn + 1));
   }
 
+  function selectRow() {
+    if (edit || !columns.length) return;
+    selectArea(
+      { rowIndex: selectionStart.rowIndex, columnIndex: 0 },
+      { rowIndex: selectionEnd.rowIndex, columnIndex: columns.length - 1 },
+      activeCell,
+    );
+  }
+
+  function selectColumn() {
+    if (edit || !columns.length) return;
+    selectArea(
+      { rowIndex: 0, columnIndex: selectionStart.columnIndex },
+      { rowIndex: sheet.cells.length - 1, columnIndex: selectionEnd.columnIndex },
+      activeCell,
+    );
+  }
+
   function selectAll() {
     if (edit || !columns.length) return;
     selectArea(
@@ -222,7 +240,7 @@ export function useWorksheet({
       clipboardRange, pasteMessage, saveEnabled,
     },
     actions: {
-      selectCell, selectArea, selectAll, moveSelection, extendSelection,
+      selectCell, selectArea, selectRow, selectColumn, selectAll, moveSelection, extendSelection,
       startEdit, updateDraft, finishEdit, clearContents, save,
       prepareClipboardWrite, clearClipboard, pasteBlock,
       focusWorksheet, reportClipboardMessage: setPasteMessage,

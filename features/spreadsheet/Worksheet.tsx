@@ -130,7 +130,16 @@ export function Worksheet() {
       if (!event.shiftKey && event.key.toLowerCase() === "a") {
         event.preventDefault();
         actions.selectAll();
+      } else if (event.ctrlKey && !event.metaKey && !event.shiftKey && event.key === " ") {
+        event.preventDefault();
+        actions.selectColumn();
       }
+      return;
+    }
+
+    if (event.shiftKey && event.key === " ") {
+      event.preventDefault();
+      actions.selectRow();
       return;
     }
 
