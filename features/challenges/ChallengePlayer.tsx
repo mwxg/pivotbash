@@ -1,0 +1,78 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { haveSameWorkbookValues } from "../spreadsheet/compare-workbooks";
+import { WorkbookEditor } from "../spreadsheet/WorkbookEditor";
+import type { Workbook } from "../spreadsheet/workbook";
+import type { Challenge } from "./challenge";
+
+function Timer({ startedAt }: { startedAt: RefObject<number> }) {
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setElapsed(performance.now() - startedAt.current);
+    }, 100);
+    return () => window.clearInterval(interval);
+  }, [startedAt]);
+
+  return <span className="font-mono">{(elapsed / 1000).toFixed(1)}s</span>;
+}
+
+export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
+  const [attempt, setAttempt] = useState(0);
+  const [workbook, setWorkbook] = useState(challenge.startingWorkbook);
+  const [finishTime, setFinishTime] = useState<number | null>(null);
+  const startedAt = useRef(0);
+
+  useEffect(() => {
+    startedAt.current = performance.now();
+  }, [attempt]);
+
+  function handleWorkbookChange(updated: Workbook) {
+    setWorkbook(updated);
+    if (haveSameWorkbookValues(updated, challenge.answerWorkbook)) {
+      setFinishTime(performance.now() - startedAt.current);
+    }
+  }
+
+  function restart() {
+    setWorkbook(challenge.startingWorkbook);
+    setFinishTime(null);
+    setAttempt((current) => current + 1);
+  }
+
+  return (
+    <div className="space-y-5 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-heading">{challenge.title}</h1>
+          <p>{challenge.instructions}</p>
+        </div>
+        <div className="flex items-center gap-5">
+          {finishTime === null && <Timer key={attempt} startedAt={startedAt} />}
+          <button type="button" onClick={restart} className="rounded-md bg-accent px-4 py-2 text-page">
+            {finishTime === null ? "Restart" : "Play again"}
+          </button>
+          <Link href="/solo" className="text-accent hover:underline">Back to Solo</Link>
+        </div>
+      </div>
+      {finishTime === null ? (
+        <WorkbookEditor
+          key={attempt}
+          workbook={workbook}
+          onWorkbookChange={handleWorkbookChange}
+          autoFocus
+        />
+      ) : (
+        <div role="status" className="rounded-lg border border-panel-border bg-panel py-12 text-center">
+          <h2 className="text-2xl font-semibold text-accent">Challenge complete</h2>
+          <p className="mt-3 font-mono text-muted">
+            Your time {(finishTime / 1000).toFixed(2)}s · Recommended time {challenge.recommendedTime}s
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

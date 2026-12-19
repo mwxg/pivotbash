@@ -1,22 +1,22 @@
-"use client";
-
-import { useState } from "react";
 import { Worksheet } from "./Worksheet";
-import { createSheet, pasteCells, updateCell, type Workbook } from "./workbook";
+import { pasteCells, updateCell, type Workbook } from "./workbook";
 
-export function WorkbookEditor() {
-  const [workbook, setWorkbook] = useState<Workbook>(() => ({
-    sheets: [createSheet(50, 26)],
-  }));
+type WorkbookEditorProps = {
+  workbook: Workbook;
+  onWorkbookChange: (workbook: Workbook) => void;
+  autoFocus?: boolean;
+};
 
+export function WorkbookEditor({ workbook, onWorkbookChange, autoFocus }: WorkbookEditorProps) {
   return (
     <Worksheet
+      autoFocus={autoFocus}
       sheet={workbook.sheets[0]}
       onCellChange={(rowIndex, columnIndex, value) => {
-        setWorkbook((current) => updateCell(current, 0, rowIndex, columnIndex, value));
+        onWorkbookChange(updateCell(workbook, 0, rowIndex, columnIndex, value));
       }}
       onWriteCells={(rowIndex, columnIndex, block, cutSource) => {
-        setWorkbook((current) => pasteCells(current, 0, rowIndex, columnIndex, block, cutSource));
+        onWorkbookChange(pasteCells(workbook, 0, rowIndex, columnIndex, block, cutSource));
       }}
     />
   );

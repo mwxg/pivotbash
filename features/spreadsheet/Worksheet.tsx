@@ -16,6 +16,7 @@ type ClipboardRange =
   | { kind: "cut"; bounds: CellBounds; cutId: string };
 
 type WorksheetProps = {
+  autoFocus?: boolean;
   sheet: Sheet;
   onCellChange: (rowIndex: number, columnIndex: number, value: CellValue) => void;
   onWriteCells: (rowIndex: number, columnIndex: number, block: Cell[][], cutSource?: CellPosition) => void;
@@ -39,7 +40,7 @@ function createSelectionState(
   return { selection, activeCell };
 }
 
-export function Worksheet({ sheet, onCellChange, onWriteCells }: WorksheetProps) {
+export function Worksheet({ sheet, onCellChange, onWriteCells, autoFocus = false }: WorksheetProps) {
   const columns = sheet.cells[0] ?? [];
 
   const [{ selection, activeCell }, setSelectionState] = useState(() =>
@@ -48,7 +49,7 @@ export function Worksheet({ sheet, onCellChange, onWriteCells }: WorksheetProps)
   const [edit, setEdit] = useState<CellEdit | null>(null);
   const [clipboardRange, setClipboardRange] = useState<ClipboardRange | null>(null);
   const [pasteMessage, setPasteMessage] = useState("");
-  const restoreFocus = useRef(false);
+  const restoreFocus = useRef(autoFocus);
   const selectionStart = selection.kind === "cell" ? selection.cell : selection.anchor;
   const selectionEnd = selection.kind === "cell" ? selection.cell : selection.extent;
   const firstRow = Math.min(selectionStart.rowIndex, selectionEnd.rowIndex);

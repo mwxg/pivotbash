@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { DividerMarquee } from "@/components/DividerMarquee";
+import { challenges } from "@/features/challenges/catalog";
+import { ChallengeCard } from "@/features/challenges/ChallengeCard";
 
 function ChallengeSection({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -18,7 +20,13 @@ export default function Solo() {
   return (
     <div className="mx-auto max-w-5xl space-y-12 px-5 py-10 sm:px-8 sm:py-14">
       <h1 className="sr-only">Solo challenges</h1>
-      <ChallengeSection title="Getting Started" />
+      <ChallengeSection title="Getting Started">
+        {challenges.length > 0 ? (
+          <div className="grid gap-3">
+            {challenges.map((challenge) => <ChallengeCard key={challenge.id} challenge={challenge} />)}
+          </div>
+        ) : null}
+      </ChallengeSection>
       <DividerMarquee />
       <ChallengeSection title="Browse Community Challenges" />
     </div>
