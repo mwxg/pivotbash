@@ -13,7 +13,15 @@ const defaultItems = [
   "MATCH",
 ];
 
-export function DividerMarquee({ items = defaultItems }: { items?: readonly string[] }) {
+type DividerMarqueeProps = {
+  items?: readonly string[];
+  direction?: "left" | "right";
+};
+
+export function DividerMarquee({
+  items = defaultItems,
+  direction = "left",
+}: DividerMarqueeProps) {
   if (items.length === 0) return null;
 
   return (
@@ -25,7 +33,9 @@ export function DividerMarquee({ items = defaultItems }: { items?: readonly stri
         <div
           key={copy}
           aria-hidden="true"
-          className="flex min-w-full shrink-0 animate-divider-marquee justify-around whitespace-nowrap motion-reduce:animate-none"
+          className={`flex min-w-full shrink-0 animate-divider-marquee justify-around whitespace-nowrap motion-reduce:animate-none ${
+            direction === "right" ? "[animation-direction:reverse]" : ""
+          }`}
         >
           {items.map((item, index) => (
             <span key={index} className="px-5">{item}</span>
