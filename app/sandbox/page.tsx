@@ -9,7 +9,7 @@ export default function Sandbox() {
 
   return (
     <div className="p-2">
-      <WorkbookEditor workbook={workbook} onWorkbookChange={setWorkbook} />
+      <WorkbookEditor workbook={workbook} onWorkbookChange={setWorkbook} autoFocus />
     </div>
   );
 }
