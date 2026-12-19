@@ -58,7 +58,7 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
               <Timer key={attempt} startedAt={startedAt} />
               <Link
                 href={`/challenges/${challenge.slug}`}
-                className={buttonStyles.primary}
+                className={buttonStyles.secondary}
                 aria-label="Restart"
                 title="Restart"
               >
@@ -69,14 +69,14 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
             <button
               type="button"
               onClick={playAgain}
-              className={buttonStyles.primary}
+              className={buttonStyles.secondary}
               aria-label="Play again"
               title="Play again"
             >
               <RotateCcw aria-hidden="true" />
             </button>
           )}
-          <Link href="/solo" className={buttonStyles.secondary}>Back to Solo</Link>
+          <Link href="/solo" className={buttonStyles.primary}>Back to Solo</Link>
         </div>
       </div>
       {finishTime === null ? (
