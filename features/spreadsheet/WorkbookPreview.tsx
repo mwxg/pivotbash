@@ -19,10 +19,12 @@ export function WorkbookPreview({ workbook, label }: WorkbookPreviewProps) {
           Read-only
         </span>
       </figcaption>
-      <WorkbookEditor
-        workbook={{ ...workbook, editable: false }}
-        onWorkbookChange={() => {}}
-      />
+      <div className="flex max-h-[70vh] flex-col">
+        <WorkbookEditor
+          workbook={{ ...workbook, editable: false }}
+          onWorkbookChange={() => {}}
+        />
+      </div>
     </figure>
   );
 }

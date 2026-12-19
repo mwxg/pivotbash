@@ -62,8 +62,8 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
   const finalTime = finishTime === null ? null : `${(finishTime / 1000).toFixed(2)}s`;
 
   return (
-    <div className="space-y-5 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex h-dvh flex-col px-4 pt-4 sm:px-6 sm:pt-6">
+      <div className="mb-5 flex shrink-0 flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-heading">{challenge.title}</h1>
           <p className="font-mono">{challenge.instructions}</p>

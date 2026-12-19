@@ -11,7 +11,7 @@ export function Ribbon() {
   const Panel = activeTab.component;
 
   return (
-    <section aria-label="Workbook ribbon" className="border border-divider text-navigation">
+    <section aria-label="Workbook ribbon" className="shrink-0 border border-divider text-navigation">
       <div className="flex overflow-x-auto border-b border-divider">
         {tabs.map((tab) => (
           <RibbonTab

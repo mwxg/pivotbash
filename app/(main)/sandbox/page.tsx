@@ -8,7 +8,7 @@ export default function Sandbox() {
   const [workbook, setWorkbook] = useState(() => ({ editable: true, sheets: [createSheet(50, 26)] }));
 
   return (
-    <div className="p-2">
+    <div className="flex h-full flex-col px-2 pt-2">
       <WorkbookEditor workbook={workbook} onWorkbookChange={setWorkbook} autoFocus />
     </div>
   );

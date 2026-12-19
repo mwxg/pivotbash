@@ -169,7 +169,7 @@ export function Worksheet() {
 
   return (
     <>
-      <div className="isolate max-h-[70vh] overflow-auto scroll-pt-6 scroll-pl-8">
+      <div className="isolate min-h-32 flex-1 overflow-auto scroll-pt-6 scroll-pl-8">
         <table
           aria-label="Worksheet"
           data-readonly={!editable}
@@ -234,7 +234,11 @@ export function Worksheet() {
           </tbody>
         </table>
       </div>
-      <p role="status">{pasteMessage}</p>
+      {editable && (
+        <p role="status" className="min-h-7 shrink-0 border-t border-divider bg-panel px-2 py-1 text-sm text-muted">
+          {pasteMessage}
+        </p>
+      )}
     </>
   );
 }
