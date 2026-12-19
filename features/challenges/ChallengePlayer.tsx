@@ -42,11 +42,14 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
     setUnsolvedFlash((current) => current + 1);
   }
 
-  function playAgain() {
+  function restart() {
     setWorkbook(challenge.startingWorkbook);
+    setUnsolvedFlash(0);
     setFinishTime(null);
     setAttempt((current) => current + 1);
   }
+
+  const restartLabel = finishTime === null ? "Restart" : "Play again";
 
   return (
     <div className="space-y-5 p-4 sm:p-6">
@@ -57,32 +60,19 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
           {finishTime === null && <p className="mt-1 text-sm text-muted">Ctrl+S to submit</p>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {finishTime === null ? (
-            <>
-              <Timer key={attempt} startedAt={startedAt} />
-              <Link
-                href={`/challenges/${challenge.slug}`}
-                className={buttonStyles.secondary}
-                aria-label="Restart"
-                title="Restart"
-              >
-                <RotateCcw aria-hidden="true" />
-              </Link>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={playAgain}
-              className={buttonStyles.secondary}
-              aria-label="Play again"
-              title="Play again"
-            >
-              <RotateCcw aria-hidden="true" />
-            </button>
-          )}
-          <Link href="/solo" className={`${buttonStyles.secondary} gap-2`}>
+          {finishTime === null && <Timer key={attempt} startedAt={startedAt} />}
+          <button
+            type="button"
+            onClick={restart}
+            className={buttonStyles.secondary}
+            aria-label={restartLabel}
+            title={restartLabel}
+          >
+            <RotateCcw aria-hidden="true" />
+          </button>
+          <Link href={`/challenges/${challenge.slug}`} className={`${buttonStyles.secondary} gap-2`}>
             <MoveLeft size={18} aria-hidden="true" />
-            Back to Solo
+            Back to Challenge
           </Link>
         </div>
       </div>
