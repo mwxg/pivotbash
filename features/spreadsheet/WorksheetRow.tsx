@@ -94,7 +94,7 @@ export const WorksheetRow = memo(function WorksheetRow({
           data-header="row"
           data-index={rowIndex}
           aria-label={`Select row ${rowIndex + 1}`}
-          className="block h-6 w-full cursor-pointer select-none hover:bg-nav-highlight"
+          className="block h-6 w-full select-none hover:bg-nav-highlight"
         >
           {rowIndex + 1}
         </button>

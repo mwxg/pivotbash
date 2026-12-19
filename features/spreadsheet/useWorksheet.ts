@@ -142,7 +142,7 @@ export function useWorksheet({
     end = selectionEnd.rowIndex,
     focus = activeCell,
   ) {
-    if (edit || !columns.length) return;
+    if (!columns.length) return;
     selectArea(
       { rowIndex: start, columnIndex: 0 },
       { rowIndex: end, columnIndex: columns.length - 1 },
@@ -155,7 +155,7 @@ export function useWorksheet({
     end = selectionEnd.columnIndex,
     focus = activeCell,
   ) {
-    if (edit || !columns.length) return;
+    if (!columns.length) return;
     selectArea(
       { rowIndex: 0, columnIndex: start },
       { rowIndex: sheet.cells.length - 1, columnIndex: end },
@@ -164,7 +164,7 @@ export function useWorksheet({
   }
 
   function selectAll() {
-    if (edit || !columns.length) return;
+    if (!columns.length) return;
     selectArea(
       { rowIndex: 0, columnIndex: 0 },
       { rowIndex: sheet.cells.length - 1, columnIndex: columns.length - 1 },

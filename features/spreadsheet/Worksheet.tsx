@@ -20,11 +20,11 @@ const arrowDirections = new Map<string, CellPosition>([
 
 export function Worksheet() {
   const controller = useWorksheetContext();
-  const handleMouseDown = useMouseSelection(controller);
+  const handleSelection = useMouseSelection(controller);
   const { state, actions, focusSelectedCell, finishEditOnBlur } = controller;
   const { sheet, editable, activeCell, edit, clipboardRange, pasteMessage, saveEnabled } = state;
   const { firstRow, lastRow, firstColumn, lastColumn } = state.selectionBounds;
-  const { selectCell, startEdit, finishEdit, moveSelection, extendSelection, updateDraft } = actions;
+  const { startEdit, finishEdit, moveSelection, extendSelection, updateDraft } = actions;
   const columns = sheet.cells[0] ?? [];
   const save = useEffectEvent(actions.save);
 
@@ -73,33 +73,6 @@ export function Worksheet() {
     if (!payload) return;
     event.preventDefault();
     actions.pasteBlock(payload);
-  }
-
-  function handleCellClick(event: MouseEvent<HTMLTableElement>) {
-    if (event.target instanceof HTMLButtonElement && event.target.dataset.header) {
-      const { header, index } = event.target.dataset;
-      const target = Number(index);
-      const first = header === "row"
-        ? { rowIndex: target, columnIndex: 0 }
-        : { rowIndex: 0, columnIndex: target };
-      const anchor = event.shiftKey ? activeCell : first;
-      if (header === "row") actions.selectRow(anchor.rowIndex, target, anchor);
-      else actions.selectColumn(anchor.columnIndex, target, anchor);
-
-      // Keep keyboard shortcuts on the grid without scrolling back to A or 1.
-      event.currentTarget.tBodies[0].rows[anchor.rowIndex].cells[anchor.columnIndex + 1]
-        .querySelector("button")?.focus({ preventScroll: true });
-      return;
-    }
-
-    // preserve keyboard and assistive clicks without collapsing a mouse drag
-    if (event.detail !== 0) return;
-    const cell = getCellButton(event.target);
-    if (!cell) return;
-
-    const { rowIndex, columnIndex } = cell.position;
-    selectCell(rowIndex, columnIndex);
-    cell.button.focus();
   }
 
   function handleCellDoubleClick(event: MouseEvent<HTMLTableElement>) {
@@ -207,8 +180,8 @@ export function Worksheet() {
           onCopy={handleClipboardWrite}
           onCut={handleClipboardWrite}
           onPaste={handlePaste}
-          onMouseDown={handleMouseDown}
-          onClick={handleCellClick}
+          onMouseDown={handleSelection}
+          onClick={handleSelection}
           onDoubleClick={handleCellDoubleClick}
           onKeyDown={handleKeyDown}
           onBlur={(event) => {
@@ -217,7 +190,17 @@ export function Worksheet() {
         >
           <thead>
             <tr>
-              <td className="sticky top-0 left-0 z-40 bg-worksheet" />
+              <td className="sticky top-0 left-0 z-40 bg-worksheet">
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  data-header="all"
+                  aria-label="Select entire worksheet"
+                  className="flex h-6 w-full items-end justify-end p-1 hover:bg-nav-highlight"
+                >
+                  <span aria-hidden className="pointer-events-none border-b-12 border-l-12 border-b-muted border-l-transparent" />
+                </button>
+              </td>
               {columns.map((_, columnIndex) => (
                 <th
                   key={columnIndex}
@@ -234,7 +217,7 @@ export function Worksheet() {
                     data-header="column"
                     data-index={columnIndex}
                     aria-label={`Select column ${columnLabel(columnIndex)}`}
-                    className="block h-full w-full cursor-pointer select-none hover:bg-nav-highlight"
+                    className="block h-full w-full select-none hover:bg-nav-highlight"
                   >
                     {columnLabel(columnIndex)}
                   </button>

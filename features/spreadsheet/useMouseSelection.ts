@@ -10,26 +10,59 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
   const stopDrag = useRef<(() => void) | null>(null);
   useEffect(() => () => stopDrag.current?.(), []);
 
-  return function handleMouseDown(event: ReactMouseEvent<HTMLTableElement>) {
+  return function handleSelection(event: ReactMouseEvent<HTMLTableElement>) {
+    // mouse selection starts on press 
+    // only handle clicks from keyboard or assistive activation
+    if (event.type === "click" && event.detail !== 0) return;
     if (event.button !== 0) return;
-    const cell = getCellButton(event.target);
+    const button = event.target;
+    if (!(button instanceof HTMLButtonElement)) return;
+    const cell = getCellButton(button);
+    const axis = button.dataset.header;
     const table = event.currentTarget;
     const viewport = table.parentElement;
     const corner = table.tHead?.rows[0]?.cells[0];
-    if (!cell || !viewport || !corner) return;
+    if (!viewport || !corner || (!cell && !axis)) return;
 
     event.preventDefault();
     stopDrag.current?.();
-    const anchor = event.shiftKey ? state.activeCell : cell.position;
-    let extent = cell.position;
-    if (event.shiftKey) {
+    if (axis === "all") {
+      if (state.edit) actions.finishEdit(true, true);
+      else actions.focusWorksheet();
+      actions.selectAll();
+      return;
+    }
+
+    const index = Number(button.dataset.index);
+    const start = cell?.position ?? (axis === "row"
+      ? { rowIndex: index, columnIndex: 0 }
+      : { rowIndex: 0, columnIndex: index });
+    const anchor = event.shiftKey ? state.activeCell : start;
+    let extent = start;
+
+    function selectExtent() {
+      if (axis === "row") actions.selectRow(anchor.rowIndex, extent.rowIndex, anchor);
+      else if (axis === "column") actions.selectColumn(anchor.columnIndex, extent.columnIndex, anchor);
+      else actions.selectArea(anchor, extent);
+    }
+
+    if (axis) {
+      if (state.edit) actions.finishEdit(true, true);
+      else {
+        // focus the anchor without scrolling back to column A or row 1
+        table.tBodies[0].rows[anchor.rowIndex].cells[anchor.columnIndex + 1]
+          .querySelector("button")?.focus({ preventScroll: true });
+      }
+      selectExtent();
+    } else if (event.shiftKey) {
       if (state.edit) actions.finishEdit(true, true);
       else actions.focusWorksheet();
       actions.selectArea(anchor, extent);
     } else {
-      cell.button.focus();
+      button.focus();
       actions.selectCell(anchor.rowIndex, anchor.columnIndex);
     }
+    if (event.type === "click") return;
 
     let x = event.clientX;
     let y = event.clientY;
@@ -41,21 +74,37 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
       const header = corner.getBoundingClientRect();
       const right = bounds.left + viewport.clientWidth;
       const bottom = bounds.top + viewport.clientHeight;
-      // Keep hit testing inside the visible cells, excluding sticky headers.
+      // keep hit testing inside the visible cells excluding sticky headers
       const dx = x < header.right ? x - header.right : Math.max(0, x - right);
       const dy = y < header.bottom ? y - header.bottom : Math.max(0, y - bottom);
       const { scrollLeft, scrollTop } = viewport;
-      if (dx) viewport.scrollLeft += scrollStep(dx);
-      if (dy) viewport.scrollTop += scrollStep(dy);
+      if (axis !== "row" && dx) viewport.scrollLeft += scrollStep(dx);
+      if (axis !== "column" && dy) viewport.scrollTop += scrollStep(dy);
       if (viewport.scrollLeft !== scrollLeft || viewport.scrollTop !== scrollTop) {
         frame = requestAnimationFrame(update);
       }
 
       const grid = table.getBoundingClientRect();
-      const target = document.elementFromPoint(
-        Math.max(header.right + 1, Math.min(x, right - 2, grid.right - 2)),
-        Math.max(header.bottom + 1, Math.min(y, bottom - 2, grid.bottom - 2)),
-      );
+      const hitX = Math.max(header.right + 1, Math.min(x, right - 2, grid.right - 2));
+      const hitY = Math.max(header.bottom + 1, Math.min(y, bottom - 2, grid.bottom - 2));
+      // project the pointer onto the original header strip even if it moves into the grid
+      if (axis) {
+        const hit = document.elementFromPoint(
+          axis === "row" ? (header.left + header.right) / 2 : hitX,
+          axis === "column" ? (header.top + header.bottom) / 2 : hitY,
+        );
+        const headerCell = hit?.closest("th");
+        if (!headerCell || !table.contains(headerCell)) return;
+        const next = headerCell.querySelector("button");
+        if (next?.dataset.header !== axis) return;
+        const key = axis === "row" ? "rowIndex" : "columnIndex";
+        const nextIndex = Number(next.dataset.index);
+        if (extent[key] === nextIndex) return;
+        extent = { ...extent, [key]: nextIndex };
+        selectExtent();
+        return;
+      }
+      const target = document.elementFromPoint(hitX, hitY);
       const td = target?.closest("td");
       if (!td || !table.contains(td)) return;
       const button = td.querySelector("button");
@@ -64,7 +113,7 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
       const { rowIndex, columnIndex } = next.position;
       if (rowIndex === extent.rowIndex && columnIndex === extent.columnIndex) return;
       extent = next.position;
-      actions.selectArea(anchor, extent);
+      selectExtent();
     };
 
     function move(event: MouseEvent) {
