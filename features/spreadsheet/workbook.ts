@@ -1,4 +1,6 @@
-export type CellValue = string | number | boolean | null;
+import type { FormulaError } from "./formulas/errors";
+
+export type CellValue = string | number | boolean | FormulaError | null;
 
 export type CellAlignment = "left" | "center" | "right";
 
@@ -6,6 +8,7 @@ export type CellPosition = { rowIndex: number; columnIndex: number };
 
 export type Cell = {
   value: CellValue;
+  formula: string | null;
   alignment: CellAlignment;
 };
 
@@ -34,7 +37,23 @@ export function createCell(
   value: CellValue,
   alignment: CellAlignment = typeof value === "number" ? "right" : "left",
 ): Cell {
-  return { value, alignment };
+  return { value, alignment, formula: null };
+}
+
+export function cellFromInput(input: string): Cell {
+  if (input.startsWith("=")) return { ...createCell(null), formula: input };
+  return createCell(parseCellInput(input));
+}
+
+export function displayCellValue({ value, formula }: Cell): string {
+  // Show the source while a formula has no calculated result.
+  if (value === null) return formula ?? "";
+  return typeof value === "object" ? value.code : String(value);
+}
+
+export function sameCellValue(a: CellValue, b: CellValue): boolean {
+  return a === b || (a !== null && b !== null && typeof a === "object" &&
+    typeof b === "object" && a.code === b.code);
 }
 
 export function parseCellInput(input: string): CellValue {
@@ -94,7 +113,8 @@ export function pasteCells(
 
   const source = cutSource && block.every((row, rowOffset) => row.every((cell, columnOffset) => {
     const current = sheet.cells[cutSource.rowIndex + rowOffset]?.[cutSource.columnIndex + columnOffset];
-    return current?.value === cell.value && current.alignment === cell.alignment;
+    return current && sameCellValue(current.value, cell.value) &&
+      current.formula === cell.formula && current.alignment === cell.alignment;
   })) ? cutSource : undefined;
 
   return {

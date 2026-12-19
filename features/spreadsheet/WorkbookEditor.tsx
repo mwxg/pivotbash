@@ -3,7 +3,7 @@ import { Ribbon } from "./ribbon/Ribbon";
 import { Worksheet } from "./Worksheet";
 import { WorksheetContext } from "./WorksheetContext";
 import { useWorksheet } from "./useWorksheet";
-import { pasteCells, updateCell, type Workbook } from "./workbook";
+import { pasteCells, type Workbook } from "./workbook";
 
 type WorkbookEditorProps = {
   workbook: Workbook;
@@ -27,12 +27,12 @@ function WorksheetEditor({
     sheet: workbook.sheets[0],
     onSave: onSave && ((pending) => {
       if (!pending) return onSave(workbook);
-      const updated = updateCell(workbook, 0, pending.rowIndex, pending.columnIndex, pending.value);
+      const updated = pasteCells(workbook, 0, pending.rowIndex, pending.columnIndex, [[pending.cell]]);
       onWorkbookChange(updated);
       onSave(updated);
     }),
-    onCellChange(rowIndex, columnIndex, value) {
-      onWorkbookChange(updateCell(workbook, 0, rowIndex, columnIndex, value));
+    onCellChange(rowIndex, columnIndex, cell) {
+      onWorkbookChange(pasteCells(workbook, 0, rowIndex, columnIndex, [[cell]]));
     },
     onWriteCells(rowIndex, columnIndex, block, cutSource) {
       onWorkbookChange(pasteCells(workbook, 0, rowIndex, columnIndex, block, cutSource));

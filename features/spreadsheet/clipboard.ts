@@ -1,4 +1,5 @@
-import { createCell, parseCellInput, type Cell } from "./workbook";
+import { isFormulaError } from "./formulas/errors.ts";
+import { cellFromInput, displayCellValue, type Cell } from "./workbook.ts";
 
 const cellFormat = "application/x-pivotbash-cells+json";
 
@@ -10,8 +11,12 @@ function isCell(data: unknown): data is Cell {
   if (typeof data !== "object" || data === null || !("value" in data) || !("alignment" in data)) return false;
 
   const { value, alignment } = data;
+  // Older clipboard payloads predate formula support.
+  if (!("formula" in data)) Object.assign(data, { formula: null });
+  else if (data.formula !== null &&
+    (typeof data.formula !== "string" || !data.formula.startsWith("="))) return false;
   return (
-    (value === null || typeof value === "string" || typeof value === "boolean" ||
+    (value === null || isFormulaError(value) || typeof value === "string" || typeof value === "boolean" ||
       (typeof value === "number" && Number.isFinite(value))) &&
     (alignment === "left" || alignment === "center" || alignment === "right")
   );
@@ -59,7 +64,7 @@ function readTable(html: string): CellClipboard | null {
     Array.from(row.cells).some((cell) => cell.rowSpan !== 1 || cell.colSpan !== 1),
   )) return null;
 
-  const block = rows.map((row) => Array.from(row.cells, (cell) => createCell(parseCellInput(cell.textContent ?? ""))));
+  const block = rows.map((row) => Array.from(row.cells, (cell) => cellFromInput(cell.textContent ?? "")));
   return { kind: "copy", block };
 }
 
@@ -69,8 +74,8 @@ function serializeCells(payload: CellClipboard) {
   table.dataset.pivotbash = json;
   const textRows = payload.block.map((row) => {
     const tableRow = table.insertRow();
-    return row.map(({ value }) => {
-      const text = value === null ? "" : String(value);
+    return row.map((cell) => {
+      const text = displayCellValue(cell);
       tableRow.insertCell().textContent = text;
       return text;
     }).join("\t");
@@ -81,7 +86,7 @@ function serializeCells(payload: CellClipboard) {
 
 function readText(text: string): CellClipboard {
   const rows = text.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n");
-  const block = rows.map((row) => row.split("\t").map((v) => createCell(parseCellInput(v))));
+  const block = rows.map((row) => row.split("\t").map(cellFromInput));
   return { kind: "copy", block };
 }
 

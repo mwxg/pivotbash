@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useEffectEvent, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
-import { WorksheetRow, displayCellValue, getCellButton } from "./WorksheetRow";
+import { WorksheetRow, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
 import { useWorksheetContext } from "./WorksheetContext";
 import { useMouseSelection } from "./useMouseSelection";
-import { columnLabel, type CellPosition } from "./workbook";
+import { columnLabel, displayCellValue, type CellPosition } from "./workbook";
 
 const up = { rowIndex: -1, columnIndex: 0 };
 const down = { rowIndex: 1, columnIndex: 0 };
@@ -80,7 +80,8 @@ export function Worksheet() {
     if (!cell) return;
 
     const { rowIndex, columnIndex } = cell.position;
-    startEdit(rowIndex, columnIndex, displayCellValue(sheet.cells[rowIndex][columnIndex].value));
+    const target = sheet.cells[rowIndex][columnIndex];
+    startEdit(rowIndex, columnIndex, target.formula ?? displayCellValue(target));
   }
 
   function handleEditorKeyDown(event: KeyboardEvent<HTMLTableElement>, { rowIndex, columnIndex }: CellPosition) {

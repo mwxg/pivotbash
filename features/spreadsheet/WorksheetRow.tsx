@@ -1,5 +1,5 @@
 import { memo, type ChangeEvent } from "react";
-import { cellAddress, type Cell, type CellAlignment, type CellPosition } from "./workbook";
+import { cellAddress, displayCellValue, type Cell, type CellAlignment, type CellPosition } from "./workbook";
 
 type WorksheetRowProps = {
   row: Cell[];
@@ -26,10 +26,6 @@ const alignmentClasses: Record<CellAlignment, string> = {
   center: "text-center",
   right: "text-right",
 };
-
-export function displayCellValue(value: Cell["value"]): string {
-  return value === null ? "" : String(value);
-}
 
 export function getCellButton(target: EventTarget): { button: HTMLButtonElement; position: CellPosition } | null {
   if (!(target instanceof HTMLButtonElement)) return null;
@@ -106,14 +102,14 @@ export const WorksheetRow = memo(function WorksheetRow({
           {rowIndex + 1}
         </button>
       </th>
-      {row.map(({ value, alignment }, columnIndex) => {
+      {row.map((cell, columnIndex) => {
         const isActive = columnIndex === activeColumn;
         const isSelected = containsColumn(columnIndex, selectedFirst, selectedLast);
         const selectedEdges = outlineEdges(columnIndex, selectedFirst, selectedLast, selectedTop, selectedBottom, 2);
         const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom, 1);
         const address = cellAddress(rowIndex, columnIndex);
-        const displayValue = displayCellValue(value);
-        const alignedCellClass = `${cellClass} ${alignmentClasses[alignment]}`;
+        const displayValue = displayCellValue(cell);
+        const alignedCellClass = `${cellClass} ${alignmentClasses[cell.alignment]}`;
         const isEditing = columnIndex === editColumn;
 
         return (
@@ -153,7 +149,7 @@ export const WorksheetRow = memo(function WorksheetRow({
                   tabIndex={isActive ? 0 : -1}
                   data-row={rowIndex}
                   data-column={columnIndex}
-                  aria-label={`${address}, ${value === null ? "blank" : displayValue}`}
+                  aria-label={`${address}, ${cell.value === null && !cell.formula ? "blank" : displayValue}`}
                   aria-pressed={isSelected}
                   className={`${alignedCellClass} overflow-hidden`}
                 >

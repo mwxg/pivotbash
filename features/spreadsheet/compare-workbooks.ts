@@ -1,4 +1,4 @@
-import type { Sheet, Workbook } from "./workbook";
+import { sameCellValue, type Sheet, type Workbook } from "./workbook.ts";
 
 function haveSameSheetValues(actual: Sheet, expected: Sheet): boolean {
   if (actual.cells.length !== expected.cells.length) return false;
@@ -7,7 +7,12 @@ function haveSameSheetValues(actual: Sheet, expected: Sheet): boolean {
     const expectedRow = expected.cells[rowIndex];
     if (row.length !== expectedRow.length) return false;
 
-    return row.every((cell, columnIndex) => cell.value === expectedRow[columnIndex].value);
+    return row.every((cell, columnIndex) => {
+      const expectedCell = expectedRow[columnIndex];
+      // Pending formulas must not satisfy a challenge that expects a blank.
+      return sameCellValue(cell.value, expectedCell.value) &&
+        (cell.value !== null || cell.formula === expectedCell.formula);
+    });
   });
 }
 

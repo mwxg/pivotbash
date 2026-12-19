@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import type { CellClipboard } from "./clipboard";
-import { canPasteCells, parseCellInput, type Cell, type CellPosition, type CellValue, type Sheet } from "./workbook";
+import { canPasteCells, cellFromInput, type Cell, type CellPosition, type Sheet } from "./workbook";
 
 type CellSelection =
   | { kind: "cell"; cell: CellPosition }
@@ -16,8 +16,8 @@ type WorksheetOptions = {
   editable: boolean;
   autoFocus?: boolean;
   sheet: Sheet;
-  onSave?: (pending?: CellPosition & { value: CellValue }) => void;
-  onCellChange: (rowIndex: number, columnIndex: number, value: CellValue) => void;
+  onSave?: (pending?: CellPosition & { cell: Cell }) => void;
+  onCellChange: (rowIndex: number, columnIndex: number, cell: Cell) => void;
   onWriteCells: (rowIndex: number, columnIndex: number, block: Cell[][], cutSource?: CellPosition) => void;
 };
 
@@ -48,7 +48,7 @@ export function useWorksheet({
     if (edit) {
       restoreFocus.current = true;
       setEdit(null);
-      onSave({ rowIndex: edit.rowIndex, columnIndex: edit.columnIndex, value: parseCellInput(edit.draft) });
+      onSave({ rowIndex: edit.rowIndex, columnIndex: edit.columnIndex, cell: cellFromInput(edit.draft) });
     } else {
       onSave();
     }
@@ -106,7 +106,7 @@ export function useWorksheet({
 
     restoreFocus.current = returnFocus;
     if (commit) {
-      onCellChange(edit.rowIndex, edit.columnIndex, parseCellInput(edit.draft));
+      onCellChange(edit.rowIndex, edit.columnIndex, cellFromInput(edit.draft));
     }
     setEdit(null);
   }
@@ -175,7 +175,7 @@ export function useWorksheet({
   function clearContents() {
     if (!editable || edit) return;
     const cleared = getSelectedCells().map((row) =>
-      row.map(({ alignment }) => ({ value: null, alignment })),
+      row.map(({ alignment }) => ({ value: null, formula: null, alignment })),
     );
     onWriteCells(firstRow, firstColumn, cleared);
   }
