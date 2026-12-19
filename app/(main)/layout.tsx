@@ -25,7 +25,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
             key={href}
             href={href}
             aria-current={pathname === href ? "page" : undefined}
-            className="border-b-2 border-transparent px-2.5 py-4 hover:bg-nav-highlight aria-[current=page]:border-accent aria-[current=page]:bg-nav-highlight sm:px-5"
+            className="border-b-2 border-transparent px-2.5 py-4 hover:bg-nav-highlight aria-[current=page]:border-accent sm:px-5"
           >
             {label}
           </Link>

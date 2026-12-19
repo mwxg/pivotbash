@@ -1,6 +1,6 @@
 "use client";
 
-import { MoveLeft, RotateCcw } from "lucide-react";
+import { MoveLeft, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import { buttonStyles } from "@/components/buttonStyles";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -26,6 +26,7 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
   const [attempt, setAttempt] = useState(0);
   const [workbook, setWorkbook] = useState(challenge.startingWorkbook);
   const [finishTime, setFinishTime] = useState<number | null>(null);
+  const [resultsVisible, setResultsVisible] = useState(false);
   const [unsolvedFlash, setUnsolvedFlash] = useState(0);
   const startedAt = useRef(0);
 
@@ -37,6 +38,8 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
     if (haveSameWorkbookValues(updated, challenge.answerWorkbook)) {
       setUnsolvedFlash(0);
       setFinishTime(performance.now() - startedAt.current);
+      setWorkbook({ ...updated, editable: false });
+      setResultsVisible(true);
       return;
     }
     setUnsolvedFlash((current) => current + 1);
@@ -46,6 +49,7 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
     setWorkbook(challenge.startingWorkbook);
     setUnsolvedFlash(0);
     setFinishTime(null);
+    setResultsVisible(false);
     setAttempt((current) => current + 1);
   }
 
@@ -76,35 +80,44 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
           </Link>
         </div>
       </div>
-      {finishTime === null ? (
-        <>
-          <WorkbookEditor
-            key={attempt}
-            workbook={workbook}
-            onWorkbookChange={setWorkbook}
-            onSave={checkAnswer}
-            autoFocus
-          />
-          <div role="status" className="pointer-events-none fixed inset-0 z-50 grid place-items-center">
-            {unsolvedFlash > 0 && (
-              <strong
-                key={unsolvedFlash}
-                className="animate-unsolved rounded-lg bg-transparent px-6 py-3 text-5xl text-unsolved"
-                onAnimationEnd={() => setUnsolvedFlash(0)}
-              >
-                Unsolved
-              </strong>
-            )}
-          </div>
-        </>
-      ) : (
-        <div role="status" className="rounded-lg border border-panel-border bg-panel py-12 text-center">
-          <h2 className="text-2xl font-semibold text-accent">Challenge complete</h2>
-          <p className="mt-3 font-mono text-muted">
-            Your time {(finishTime / 1000).toFixed(2)}s · Recommended time {challenge.recommendedTime}s
-          </p>
+      <WorkbookEditor
+        key={attempt}
+        workbook={workbook}
+        onWorkbookChange={setWorkbook}
+        onSave={checkAnswer}
+        autoFocus
+      />
+      <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center p-4">
+        <div role="status" className="col-start-1 row-start-1">
+          {unsolvedFlash > 0 && (
+            <strong
+              key={unsolvedFlash}
+              className="animate-unsolved rounded-lg bg-transparent px-6 py-3 text-5xl text-unsolved"
+              onAnimationEnd={() => setUnsolvedFlash(0)}
+            >
+              Unsolved
+            </strong>
+          )}
         </div>
-      )}
+        {resultsVisible && finishTime !== null && (
+          <section className="pointer-events-auto relative col-start-1 row-start-1 rounded-lg border border-panel-border bg-panel px-8 py-12 text-center shadow-lg motion-safe:animate-completion">
+            <button
+              type="button"
+              aria-label="Close challenge results"
+              onClick={() => setResultsVisible(false)}
+              className="absolute top-2 right-2 cursor-pointer rounded-md p-2 text-muted hover:bg-button-secondary-hover"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+            <div role="status">
+              <h2 className="text-2xl font-semibold text-accent">Challenge complete</h2>
+              <p className="mt-3 font-mono text-muted">
+                Your time {(finishTime / 1000).toFixed(2)}s · Recommended time {challenge.recommendedTime}s
+              </p>
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

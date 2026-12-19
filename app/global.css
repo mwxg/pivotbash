@@ -32,6 +32,12 @@ html::-webkit-scrollbar {
 
   --animate-divider-marquee: divider-marquee 40s linear infinite;
   --animate-unsolved: unsolved 900ms ease-in-out both;
+  --animate-completion: completion 250ms ease-out both;
+
+  @keyframes completion {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 
   @keyframes unsolved {
     0%, 100% { opacity: 0; }
