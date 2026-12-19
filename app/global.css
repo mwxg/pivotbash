@@ -5,6 +5,7 @@
   --color-foreground: #000;
   --color-heading: var(--color-gray-900);
   --color-navigation: var(--color-gray-700);
+  --color-nav-highlight: var(--color-gray-200);
   --color-muted: var(--color-gray-600);
   --color-marquee: var(--color-gray-400);
   --color-divider: var(--color-gray-200);
