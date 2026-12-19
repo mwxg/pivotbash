@@ -3,6 +3,13 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+export async function logOut() {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) return "Unable to log out. Please try again.";
+  redirect("/");
+}
+
 type AuthState = {
   email: string;
   error?: string;

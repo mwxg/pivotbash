@@ -1,36 +1,26 @@
-"use client";
-
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Navbar from "@/components/Navbar";
+import { createClient } from "@/lib/supabase/server";
 
-const links = [
-  { href: "/", label: "PivotBash" },
-  { href: "/ranked", label: "Ranked" },
-  { href: "/solo", label: "Solo" },
-  { href: "/sandbox", label: "Sandbox" },
-];
+async function getAccount() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
 
-export default function MainLayout({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("username")
+    .eq("id", user.id)
+    .maybeSingle();
 
+  return { username: error ? "Account" : data?.username ?? null };
+}
+
+export default async function MainLayout({ children }: { children: ReactNode }) {
+  const account = await getAccount();
   return (
     <>
-      <nav
-        aria-label="Main"
-        className="flex justify-center border-b border-divider text-sm font-medium text-navigation sm:text-base"
-      >
-        {links.map(({ href, label }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={pathname === href ? "page" : undefined}
-            className="border-b-2 border-transparent px-2.5 py-4 hover:bg-nav-highlight aria-[current=page]:border-accent sm:px-5"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <Navbar account={account} />
       <main>{children}</main>
     </>
   );
