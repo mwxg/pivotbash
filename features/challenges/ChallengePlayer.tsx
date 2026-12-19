@@ -76,7 +76,7 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
               <RotateCcw aria-hidden="true" />
             </button>
           )}
-          <Link href="/solo" className={`${buttonStyles.primary} gap-2`}>
+          <Link href="/solo" className={`${buttonStyles.secondary} gap-2`}>
             <MoveLeft size={18} aria-hidden="true" />
             Back to Solo
           </Link>
