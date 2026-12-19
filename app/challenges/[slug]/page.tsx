@@ -14,8 +14,8 @@ export default async function ChallengeOverview({ params }: { params: Promise<{ 
       <p className="font-mono text-sm text-muted">
         By {challenge.creator} · Recommended time {challenge.recommendedTime}s
       </p>
-      <p className="text-xl">{challenge.instructions}</p>
-      {challenge.description && <p className="font-mono text-sm text-muted">{challenge.description}</p>}
+      <p className="font-mono text-xl">{challenge.instructions}</p>
+      {challenge.description && <p className="text-sm text-muted">{challenge.description}</p>}
       <Link
         href={`/challenges/${slug}/play`}
         className="inline-block rounded-md bg-accent px-5 py-3 font-medium text-page"

@@ -17,7 +17,7 @@ export const copyAndPaste: Challenge = {
   title: "Copy and Paste",
   creator: "PivotBash",
   instructions: "Copy the contents of A1:A5 into B1:B5.",
-  description: "Copy all five cells at once. Select B1 as the starting point for your paste.",
+  description: "Try to copy all five cells at once.",
   recommendedTime: 15,
   startingWorkbook: { sheets: [startingSheet] },
   answerWorkbook: { sheets: [answerSheet] },
