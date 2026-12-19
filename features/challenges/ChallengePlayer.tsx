@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { buttonStyles } from "@/components/buttonStyles";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -55,13 +56,24 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
           {finishTime === null ? (
             <>
               <Timer key={attempt} startedAt={startedAt} />
-              <Link href={`/challenges/${challenge.slug}`} className={buttonStyles.primary}>
-                Restart
+              <Link
+                href={`/challenges/${challenge.slug}`}
+                className={buttonStyles.primary}
+                aria-label="Restart"
+                title="Restart"
+              >
+                <RotateCcw aria-hidden="true" />
               </Link>
             </>
           ) : (
-            <button type="button" onClick={playAgain} className={buttonStyles.primary}>
-              Play again
+            <button
+              type="button"
+              onClick={playAgain}
+              className={buttonStyles.primary}
+              aria-label="Play again"
+              title="Play again"
+            >
+              <RotateCcw aria-hidden="true" />
             </button>
           )}
           <Link href="/solo" className={buttonStyles.secondary}>Back to Solo</Link>
