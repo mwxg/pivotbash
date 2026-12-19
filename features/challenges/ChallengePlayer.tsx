@@ -106,7 +106,7 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
           {unsolvedFlash > 0 && (
             <strong
               key={unsolvedFlash}
-              className="animate-unsolved rounded-lg bg-transparent px-6 py-3 text-5xl text-unsolved"
+              className="animate-unsolved bg-transparent px-6 py-3 text-5xl text-unsolved"
               onAnimationEnd={() => setUnsolvedFlash(0)}
             >
               Unsolved

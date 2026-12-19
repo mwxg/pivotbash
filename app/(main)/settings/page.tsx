@@ -29,7 +29,7 @@ export default async function SettingsPage() {
         <h2 id="your-info" className="mb-4 text-2xl font-semibold text-heading">
           Your Info
         </h2>
-        <dl className="grid gap-6 rounded-xl border border-divider bg-panel p-6 sm:p-8 md:grid-cols-[1fr_1.5fr_1fr]">
+        <dl className="grid gap-6 border border-divider bg-panel p-6 sm:p-8 md:grid-cols-[1fr_1.5fr_1fr]">
           {[
             ["Username", account.username],
             ["Email", account.email],
@@ -47,7 +47,7 @@ export default async function SettingsPage() {
         <h2 id="public-profile" className="mb-4 text-2xl font-semibold text-heading">
           Public Profile
         </h2>
-        <div className="divide-y divide-divider rounded-xl border border-divider px-6 sm:px-8">
+        <div className="divide-y divide-divider border border-divider px-6 sm:px-8">
           <DisplayNameForm initialName={account.displayName} username={account.username} />
         </div>
       </section>

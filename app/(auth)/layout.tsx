@@ -7,11 +7,11 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <Link
         href="/"
         aria-label="PivotBash home"
-        className="mb-6 rounded-md font-mono text-2xl font-bold tracking-tight text-heading focus-visible:outline-accent"
+        className="mb-6 font-mono text-2xl font-bold tracking-tight text-heading focus-visible:outline-accent"
       >
         PivotBash
       </Link>
-      <div className="w-full max-w-md rounded-xl border border-divider bg-page p-6 shadow-sm sm:p-9">
+      <div className="w-full max-w-md border border-divider bg-page p-6 shadow-sm sm:p-9">
         {children}
       </div>
     </main>

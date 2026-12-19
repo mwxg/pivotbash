@@ -15,7 +15,7 @@ function ChallengeSection({ title, items = [] }: { title: string; items?: Challe
           <p
             key={index}
             aria-hidden={index > 0}
-            className={`aspect-square place-items-center rounded-lg border border-dashed border-panel-border bg-panel p-4 text-center font-mono text-sm text-muted sm:grid ${
+            className={`aspect-square place-items-center border border-dashed border-panel-border bg-panel p-4 text-center font-mono text-sm text-muted sm:grid ${
               items.length === 0 && index === 0 ? "grid" : "hidden"
             }`}
           >

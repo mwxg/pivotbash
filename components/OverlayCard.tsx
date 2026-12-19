@@ -10,12 +10,12 @@ type OverlayCardProps = {
 export function OverlayCard({ header, lines, onClose, closeLabel = "Close" }: OverlayCardProps) {
   return (
     <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center p-4">
-      <section className="pointer-events-auto relative rounded-lg border border-panel-border bg-panel px-8 py-12 text-center shadow-lg motion-safe:animate-overlay-card">
+      <section className="pointer-events-auto relative border border-panel-border bg-panel px-8 py-12 text-center shadow-lg motion-safe:animate-overlay-card">
         <button
           type="button"
           aria-label={closeLabel}
           onClick={onClose}
-          className="absolute top-2 right-2 cursor-pointer rounded-md p-2 text-muted hover:bg-button-secondary-hover"
+          className="absolute top-2 right-2 cursor-pointer p-2 text-muted hover:bg-button-secondary-hover"
         >
           <X size={20} aria-hidden="true" />
         </button>

@@ -6,7 +6,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { logOut } from "./actions";
 
 const itemStyle =
-  "flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-nav-highlight focus-visible:outline-accent";
+  "flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left hover:bg-nav-highlight focus-visible:outline-accent";
 
 export default function AccountMenu({
   name,
@@ -59,7 +59,7 @@ export default function AccountMenu({
         <ChevronDown size={16} aria-hidden />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1 w-40 rounded-lg border border-divider bg-page p-1 text-sm shadow-md">
+        <div className="absolute right-0 top-full z-50 mt-1 w-40 border border-divider bg-page p-1 text-sm shadow-md">
           <Link href="/settings" className={itemStyle} onClick={() => setOpen(false)}>
             <Settings size={16} aria-hidden />
             Settings
