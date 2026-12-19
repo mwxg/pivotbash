@@ -1,28 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { WorksheetRow, displayCellValue, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
-import { canPasteCells, parseCellInput, type Cell, type CellPosition, type CellValue, type Sheet } from "./workbook";
-
-type CellSelection =
-  | { kind: "cell"; cell: CellPosition }
-  | { kind: "range"; anchor: CellPosition; extent: CellPosition };
-type SelectionState = { selection: CellSelection; activeCell: CellPosition };
-type CellEdit = CellPosition & { draft: string };
-type CellBounds = { firstRow: number; lastRow: number; firstColumn: number; lastColumn: number };
-type ClipboardRange =
-  | { kind: "copy"; bounds: CellBounds }
-  | { kind: "cut"; bounds: CellBounds; cutId: string };
-
-type WorksheetProps = {
-  editable: boolean;
-  autoFocus?: boolean;
-  sheet: Sheet;
-  onSave?: (pending?: CellPosition & { value: CellValue }) => void;
-  onCellChange: (rowIndex: number, columnIndex: number, value: CellValue) => void;
-  onWriteCells: (rowIndex: number, columnIndex: number, block: Cell[][], cutSource?: CellPosition) => void;
-};
+import type { WorksheetController } from "./useWorksheet";
+import type { CellPosition } from "./workbook";
 
 const up = { rowIndex: -1, columnIndex: 0 };
 const down = { rowIndex: 1, columnIndex: 0 };
@@ -35,33 +17,13 @@ const arrowDirections = new Map<string, CellPosition>([
   ["ArrowRight", right],
 ]);
 
-function createSelectionState(
-  selection: CellSelection,
-  activeCell = selection.kind === "cell" ? selection.cell : selection.anchor,
-): SelectionState {
-  return { selection, activeCell };
-}
-
-export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, onSave, autoFocus = false }: WorksheetProps) {
+export function Worksheet({ controller }: { controller: WorksheetController }) {
+  const { state, actions, focusSelectedCell, finishEditOnBlur } = controller;
+  const { sheet, editable, activeCell, edit, clipboardRange, pasteMessage, saveEnabled } = state;
+  const { firstRow, lastRow, firstColumn, lastColumn } = state.selectionBounds;
+  const { selectCell, startEdit, finishEdit, moveSelection, extendSelection, updateDraft } = actions;
   const columns = sheet.cells[0] ?? [];
-
-  const [{ selection, activeCell }, setSelectionState] = useState(() =>
-    createSelectionState({ kind: "cell", cell: { rowIndex: 0, columnIndex: 0 } }),
-  );
-  const [edit, setEdit] = useState<CellEdit | null>(null);
-  const [clipboardRange, setClipboardRange] = useState<ClipboardRange | null>(null);
-  const [pasteMessage, setPasteMessage] = useState("");
-  const restoreFocus = useRef(autoFocus);
-  const saveEnabled = editable && Boolean(onSave);
-  const save = useEffectEvent(() => {
-    if (edit) {
-      restoreFocus.current = true;
-      setEdit(null);
-      onSave?.({ rowIndex: edit.rowIndex, columnIndex: edit.columnIndex, value: parseCellInput(edit.draft) });
-    } else {
-      onSave?.();
-    }
-  });
+  const save = useEffectEvent(actions.save);
 
   useEffect(() => {
     if (!saveEnabled) return;
@@ -75,13 +37,6 @@ export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, 
     window.addEventListener("keydown", handleSave);
     return () => window.removeEventListener("keydown", handleSave);
   }, [saveEnabled]);
-  const selectionStart = selection.kind === "cell" ? selection.cell : selection.anchor;
-  const selectionEnd = selection.kind === "cell" ? selection.cell : selection.extent;
-  const firstRow = Math.min(selectionStart.rowIndex, selectionEnd.rowIndex);
-  const lastRow = Math.max(selectionStart.rowIndex, selectionEnd.rowIndex);
-  const firstColumn = Math.min(selectionStart.columnIndex, selectionEnd.columnIndex);
-  const lastColumn = Math.max(selectionStart.columnIndex, selectionEnd.columnIndex);
-  const selectionBounds = { firstRow, lastRow, firstColumn, lastColumn };
 
   const focusEditor = useCallback((input: HTMLInputElement | null) => {
     if (input) {
@@ -91,98 +46,20 @@ export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, 
     }
   }, []);
 
-  const focusSelectedCell = useCallback((button: HTMLButtonElement | null) => {
-    if (button && restoreFocus.current) {
-      restoreFocus.current = false;
-      button.focus();
-    }
-  }, []);
-
   const handleDraftChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const draft = event.currentTarget.value;
-    setEdit((current) => current && { ...current, draft });
-  }, []);
-
-  function selectCell(rowIndex: number, columnIndex: number) {
-    setPasteMessage("");
-    setSelectionState(createSelectionState({ kind: "cell", cell: { rowIndex, columnIndex } }));
-  }
-
-  function selectArea(anchor: CellPosition, extent: CellPosition, focusedCell = anchor) {
-    const selection: CellSelection =
-      anchor.rowIndex === extent.rowIndex && anchor.columnIndex === extent.columnIndex
-        ? { kind: "cell", cell: anchor }
-        : { kind: "range", anchor, extent };
-    setSelectionState(createSelectionState(selection, focusedCell));
-  }
-
-  function startEdit(rowIndex: number, columnIndex: number, draft: string) {
-    if (!editable) return;
-    selectCell(rowIndex, columnIndex);
-    setEdit({ rowIndex, columnIndex, draft });
-  }
-
-  function finishEdit(commit: boolean, returnFocus: boolean) {
-    if (!edit) return;
-
-    restoreFocus.current = returnFocus;
-    if (commit) {
-      onCellChange(edit.rowIndex, edit.columnIndex, parseCellInput(edit.draft));
-    }
-    setEdit(null);
-  }
-
-  function moveSelection(rowIndex: number, columnIndex: number, direction: CellPosition) {
-    const nextRow = rowIndex + direction.rowIndex;
-    const nextColumn = columnIndex + direction.columnIndex;
-    if (!sheet.cells[nextRow]?.[nextColumn]) return false;
-
-    if (edit) finishEdit(true, true);
-    restoreFocus.current = true;
-    selectCell(nextRow, nextColumn);
-    return true;
-  }
-
-  function extendSelection(direction: CellPosition) {
-    const rowIndex = selectionEnd.rowIndex + direction.rowIndex;
-    const columnIndex = selectionEnd.columnIndex + direction.columnIndex;
-    if (!sheet.cells[rowIndex]?.[columnIndex]) return;
-
-    if (edit) finishEdit(true, true);
-
-    selectArea(selectionStart, { rowIndex, columnIndex }, activeCell);
-  }
-
-  function getSelectedCells() {
-    return sheet.cells.slice(firstRow, lastRow + 1)
-      .map((row) => row.slice(firstColumn, lastColumn + 1));
-  }
-
-  function clearSelectedCells() {
-    const cleared = getSelectedCells().map((row) =>
-      row.map(({ alignment }) => ({ value: null, alignment })),
-    );
-    onWriteCells(firstRow, firstColumn, cleared);
-  }
+    updateDraft(event.currentTarget.value);
+  }, [updateDraft]);
 
   function handleClipboardWrite(event: ClipboardEvent<HTMLTableElement>) {
     if (!editable) {
       event.preventDefault();
       return;
     }
-    if (edit) return;
+    const write = actions.prepareClipboardWrite(event.type === "cut" ? "cut" : "copy");
+    if (!write) return;
 
-    const block = getSelectedCells();
-    if (!block[0]?.length) return;
-
-    if (event.type === "cut") {
-      const cutId = crypto.randomUUID();
-      writeClipboardCells(event.clipboardData, { kind: "cut", block, cutId });
-      setClipboardRange({ kind: "cut", bounds: selectionBounds, cutId });
-    } else {
-      writeClipboardCells(event.clipboardData, { kind: "copy", block });
-      setClipboardRange({ kind: "copy", bounds: selectionBounds });
-    }
+    writeClipboardCells(event.clipboardData, write.payload);
+    write.markWritten();
     event.preventDefault();
   }
 
@@ -192,40 +69,7 @@ export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, 
     const payload = readClipboardCells(event.clipboardData);
     if (!payload) return;
     event.preventDefault();
-
-    const { block } = payload;
-    const { rowIndex, columnIndex } = activeCell;
-    if (!canPasteCells(sheet, rowIndex, columnIndex, block)) {
-      setPasteMessage("The clipboard cells do not fit at this location.");
-      return;
-    }
-
-    const pasteEnd = {
-      rowIndex: rowIndex + block.length - 1,
-      columnIndex: columnIndex + block[0].length - 1,
-    };
-
-    setPasteMessage("");
-    if (payload.kind === "cut" && clipboardRange?.kind === "cut" && payload.cutId === clipboardRange.cutId) {
-      onWriteCells(rowIndex, columnIndex, block, {
-        rowIndex: clipboardRange.bounds.firstRow,
-        columnIndex: clipboardRange.bounds.firstColumn,
-      });
-      setClipboardRange(null);
-    } else {
-      onWriteCells(rowIndex, columnIndex, block);
-      if (clipboardRange?.kind === "copy") {
-        const { firstRow, lastRow, firstColumn, lastColumn } = clipboardRange.bounds;
-        if (
-          rowIndex <= lastRow && pasteEnd.rowIndex >= firstRow &&
-          columnIndex <= lastColumn && pasteEnd.columnIndex >= firstColumn
-        ) {
-          setClipboardRange(null);
-        }
-      }
-    }
-
-    selectArea(activeCell, pasteEnd);
+    actions.pasteBlock(payload);
   }
 
   function handleCellClick(event: MouseEvent<HTMLTableElement>) {
@@ -245,7 +89,7 @@ export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, 
     startEdit(rowIndex, columnIndex, displayCellValue(sheet.cells[rowIndex][columnIndex].value));
   }
 
-  function handleEditorKeyDown(event: KeyboardEvent<HTMLTableElement>, { rowIndex, columnIndex }: CellEdit) {
+  function handleEditorKeyDown(event: KeyboardEvent<HTMLTableElement>, { rowIndex, columnIndex }: CellPosition) {
     const direction = arrowDirections.get(event.key);
     if (direction) {
       event.preventDefault();
@@ -280,11 +124,7 @@ export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, 
     if (event.ctrlKey || event.metaKey) {
       if (!event.shiftKey && event.key.toLowerCase() === "a") {
         event.preventDefault();
-        selectArea(
-          { rowIndex: 0, columnIndex: 0 },
-          { rowIndex: sheet.cells.length - 1, columnIndex: columns.length - 1 },
-          activeCell,
-        );
+        actions.selectAll();
       }
       return;
     }
@@ -297,7 +137,7 @@ export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, 
     }
 
     if (event.key === "Escape") {
-      setClipboardRange(null);
+      actions.clearClipboard();
       return;
     }
 
@@ -315,7 +155,7 @@ export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, 
 
     if (event.key === "Delete") {
       event.preventDefault();
-      clearSelectedCells();
+      actions.clearContents();
     } else if (event.key === "Backspace" || Array.from(event.key).length === 1) {
       event.preventDefault();
       startEdit(rowIndex, columnIndex, event.key === "Backspace" ? "" : event.key);
@@ -341,7 +181,7 @@ export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, 
           onDoubleClick={handleCellDoubleClick}
           onKeyDown={handleKeyDown}
           onBlur={(event) => {
-            if (event.target instanceof HTMLInputElement && !restoreFocus.current) finishEdit(true, false);
+            if (event.target instanceof HTMLInputElement) finishEditOnBlur();
           }}
         >
           <thead>
