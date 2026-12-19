@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DividerMarquee } from "@/components/DividerMarquee";
 
 function ChallengeSection({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -18,6 +19,7 @@ export default function Solo() {
     <div className="mx-auto max-w-5xl space-y-12 px-5 py-10 sm:px-8 sm:py-14">
       <h1 className="sr-only">Solo challenges</h1>
       <ChallengeSection title="Getting Started" />
+      <DividerMarquee />
       <ChallengeSection title="Browse Community Challenges" />
     </div>
   );
