@@ -40,6 +40,7 @@ export function useWorksheet({
   const [clipboardRange, setClipboardRange] = useState<ClipboardRange | null>(null);
   const [pasteMessage, setPasteMessage] = useState("");
   const restoreFocus = useRef(autoFocus);
+  const activeButton = useRef<HTMLButtonElement | null>(null);
   const saveEnabled = editable && Boolean(onSave);
 
   function save() {
@@ -62,11 +63,16 @@ export function useWorksheet({
   const selectionBounds = { firstRow, lastRow, firstColumn, lastColumn };
 
   const focusSelectedCell = useCallback((button: HTMLButtonElement | null) => {
+    activeButton.current = button;
     if (button && restoreFocus.current) {
       restoreFocus.current = false;
       button.focus();
     }
   }, []);
+
+  function focusWorksheet() {
+    activeButton.current?.focus();
+  }
 
   const updateDraft = useCallback((draft: string) => {
     setEdit((current) => current && { ...current, draft });
@@ -165,6 +171,7 @@ export function useWorksheet({
     return {
       payload,
       markWritten() {
+        setPasteMessage("");
         setClipboardRange(payload.kind === "cut"
           ? { kind: "cut", bounds: selectionBounds, cutId: payload.cutId }
           : { kind: "copy", bounds: selectionBounds });
@@ -218,6 +225,7 @@ export function useWorksheet({
       selectCell, selectArea, selectAll, moveSelection, extendSelection,
       startEdit, updateDraft, finishEdit, clearContents, save,
       prepareClipboardWrite, clearClipboard, pasteBlock,
+      focusWorksheet, reportClipboardMessage: setPasteMessage,
     },
     focusSelectedCell,
     finishEditOnBlur,

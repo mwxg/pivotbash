@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { WorksheetRow, displayCellValue, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
-import type { WorksheetController } from "./useWorksheet";
+import { useWorksheetContext } from "./WorksheetContext";
 import type { CellPosition } from "./workbook";
 
 const up = { rowIndex: -1, columnIndex: 0 };
@@ -17,8 +17,8 @@ const arrowDirections = new Map<string, CellPosition>([
   ["ArrowRight", right],
 ]);
 
-export function Worksheet({ controller }: { controller: WorksheetController }) {
-  const { state, actions, focusSelectedCell, finishEditOnBlur } = controller;
+export function Worksheet() {
+  const { state, actions, focusSelectedCell, finishEditOnBlur } = useWorksheetContext();
   const { sheet, editable, activeCell, edit, clipboardRange, pasteMessage, saveEnabled } = state;
   const { firstRow, lastRow, firstColumn, lastColumn } = state.selectionBounds;
   const { selectCell, startEdit, finishEdit, moveSelection, extendSelection, updateDraft } = actions;

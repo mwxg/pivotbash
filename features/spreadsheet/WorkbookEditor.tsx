@@ -1,5 +1,6 @@
 import { Ribbon } from "./ribbon/Ribbon";
 import { Worksheet } from "./Worksheet";
+import { WorksheetContext } from "./WorksheetContext";
 import { useWorksheet } from "./useWorksheet";
 import { pasteCells, updateCell, type Workbook } from "./workbook";
 
@@ -38,9 +39,9 @@ function WorksheetEditor({
   });
 
   return (
-    <>
+    <WorksheetContext.Provider value={controller}>
       {showRibbon && workbook.editable && <Ribbon />}
-      <Worksheet controller={controller} />
-    </>
+      <Worksheet />
+    </WorksheetContext.Provider>
   );
 }
