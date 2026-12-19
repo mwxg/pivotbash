@@ -49,7 +49,7 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-heading">{challenge.title}</h1>
-          <p>{challenge.instructions}</p>
+          <p className="font-mono">{challenge.instructions}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {finishTime === null ? (
