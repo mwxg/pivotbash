@@ -39,9 +39,10 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
   }, [attempt]);
 
   function checkAnswer(updated: Workbook) {
+    const elapsedAtSubmission = performance.now() - startedAt.current;
     if (haveSameWorkbookValues(updated, challenge.answerWorkbook)) {
       setUnsolvedFlash(0);
-      setFinishTime(performance.now() - startedAt.current);
+      setFinishTime(elapsedAtSubmission);
       setWorkbook({ ...updated, editable: false });
       setResultsVisible(true);
       return;
