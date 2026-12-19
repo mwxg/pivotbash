@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, SquareArrowLeftExit } from "lucide-react";
+import { ChevronDown, Settings, SquareArrowLeftExit } from "lucide-react";
+import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { logOut } from "./actions";
 
@@ -59,6 +60,10 @@ export default function AccountMenu({
       </button>
       {open && (
         <div className="absolute right-0 top-full z-50 mt-1 w-40 rounded-lg border border-divider bg-page p-1 text-sm shadow-md">
+          <Link href="/settings" className={itemStyle} onClick={() => setOpen(false)}>
+            <Settings size={16} aria-hidden />
+            Settings
+          </Link>
           <form action={action}>
             <button className={itemStyle} disabled={pending}>
               <SquareArrowLeftExit size={16} aria-hidden />
