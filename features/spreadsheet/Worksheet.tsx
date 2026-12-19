@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { WorksheetRow, displayCellValue, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
 import { canPasteCells, parseCellInput, type Cell, type CellPosition, type CellValue, type Sheet } from "./workbook";
@@ -19,6 +19,7 @@ type WorksheetProps = {
   editable: boolean;
   autoFocus?: boolean;
   sheet: Sheet;
+  onSave?: (pending?: CellPosition & { value: CellValue }) => void;
   onCellChange: (rowIndex: number, columnIndex: number, value: CellValue) => void;
   onWriteCells: (rowIndex: number, columnIndex: number, block: Cell[][], cutSource?: CellPosition) => void;
 };
@@ -41,7 +42,7 @@ function createSelectionState(
   return { selection, activeCell };
 }
 
-export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, autoFocus = false }: WorksheetProps) {
+export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, onSave, autoFocus = false }: WorksheetProps) {
   const columns = sheet.cells[0] ?? [];
 
   const [{ selection, activeCell }, setSelectionState] = useState(() =>
@@ -51,6 +52,29 @@ export function Worksheet({ sheet, editable = true, onCellChange, onWriteCells, 
   const [clipboardRange, setClipboardRange] = useState<ClipboardRange | null>(null);
   const [pasteMessage, setPasteMessage] = useState("");
   const restoreFocus = useRef(autoFocus);
+  const saveEnabled = editable && Boolean(onSave);
+  const save = useEffectEvent(() => {
+    if (edit) {
+      restoreFocus.current = true;
+      setEdit(null);
+      onSave?.({ rowIndex: edit.rowIndex, columnIndex: edit.columnIndex, value: parseCellInput(edit.draft) });
+    } else {
+      onSave?.();
+    }
+  });
+
+  useEffect(() => {
+    if (!saveEnabled) return;
+
+    function handleSave(event: globalThis.KeyboardEvent) {
+      if (!event.ctrlKey || event.altKey || event.shiftKey || event.key.toLowerCase() !== "s") return;
+      event.preventDefault();
+      if (!event.repeat && !event.isComposing) save();
+    }
+
+    window.addEventListener("keydown", handleSave);
+    return () => window.removeEventListener("keydown", handleSave);
+  }, [saveEnabled]);
   const selectionStart = selection.kind === "cell" ? selection.cell : selection.anchor;
   const selectionEnd = selection.kind === "cell" ? selection.cell : selection.extent;
   const firstRow = Math.min(selectionStart.rowIndex, selectionEnd.rowIndex);

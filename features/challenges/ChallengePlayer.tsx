@@ -26,17 +26,20 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
   const [attempt, setAttempt] = useState(0);
   const [workbook, setWorkbook] = useState(challenge.startingWorkbook);
   const [finishTime, setFinishTime] = useState<number | null>(null);
+  const [unsolvedFlash, setUnsolvedFlash] = useState(0);
   const startedAt = useRef(0);
 
   useEffect(() => {
     startedAt.current = performance.now();
   }, [attempt]);
 
-  function handleWorkbookChange(updated: Workbook) {
-    setWorkbook(updated);
+  function checkAnswer(updated: Workbook) {
     if (haveSameWorkbookValues(updated, challenge.answerWorkbook)) {
+      setUnsolvedFlash(0);
       setFinishTime(performance.now() - startedAt.current);
+      return;
     }
+    setUnsolvedFlash((current) => current + 1);
   }
 
   function playAgain() {
@@ -51,6 +54,7 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
         <div>
           <h1 className="text-2xl font-semibold text-heading">{challenge.title}</h1>
           <p className="font-mono">{challenge.instructions}</p>
+          {finishTime === null && <p className="mt-1 text-sm text-muted">Ctrl+S to submit</p>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {finishTime === null ? (
@@ -83,12 +87,26 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
         </div>
       </div>
       {finishTime === null ? (
-        <WorkbookEditor
-          key={attempt}
-          workbook={workbook}
-          onWorkbookChange={handleWorkbookChange}
-          autoFocus
-        />
+        <>
+          <WorkbookEditor
+            key={attempt}
+            workbook={workbook}
+            onWorkbookChange={setWorkbook}
+            onSave={checkAnswer}
+            autoFocus
+          />
+          <div role="status" className="pointer-events-none fixed inset-0 z-50 grid place-items-center">
+            {unsolvedFlash > 0 && (
+              <strong
+                key={unsolvedFlash}
+                className="animate-unsolved rounded-lg bg-transparent px-6 py-3 text-5xl text-unsolved"
+                onAnimationEnd={() => setUnsolvedFlash(0)}
+              >
+                Unsolved
+              </strong>
+            )}
+          </div>
+        </>
       ) : (
         <div role="status" className="rounded-lg border border-panel-border bg-panel py-12 text-center">
           <h2 className="text-2xl font-semibold text-accent">Challenge complete</h2>

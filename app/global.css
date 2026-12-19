@@ -22,6 +22,7 @@ html::-webkit-scrollbar {
   --color-panel: var(--color-gray-50);
   --color-panel-border: var(--color-gray-300);
   --color-accent: #217346;
+  --color-unsolved: #e60000;
   --color-button-secondary-hover: var(--color-gray-200);
 
   --color-worksheet: var(--color-page);
@@ -30,6 +31,12 @@ html::-webkit-scrollbar {
   --color-range-fill: var(--color-gray-200);
 
   --animate-divider-marquee: divider-marquee 40s linear infinite;
+  --animate-unsolved: unsolved 900ms ease-in-out both;
+
+  @keyframes unsolved {
+    0%, 100% { opacity: 0; }
+    15%, 70% { opacity: 1; }
+  }
 
   @keyframes divider-marquee {
     to {
