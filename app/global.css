@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+html::-webkit-scrollbar {
+  width: 0;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: none;
+  }
+}
+
 @theme {
   --color-page: #fff;
   --color-foreground: #000;
