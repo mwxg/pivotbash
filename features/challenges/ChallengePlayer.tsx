@@ -55,6 +55,7 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
   }
 
   const restartLabel = finishTime === null ? "Restart" : "Play again";
+  const finalTime = finishTime === null ? null : `${(finishTime / 1000).toFixed(2)}s`;
 
   return (
     <div className="space-y-5 p-4 sm:p-6">
@@ -62,10 +63,14 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
         <div>
           <h1 className="text-2xl font-semibold text-heading">{challenge.title}</h1>
           <p className="font-mono">{challenge.instructions}</p>
-          {finishTime === null && <p className="mt-1 text-sm text-muted">Ctrl+S to submit</p>}
+          <p className="mt-1 text-sm text-muted">Ctrl+S to submit</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {finishTime === null && <Timer key={attempt} startedAt={startedAt} />}
+          {finalTime === null ? (
+            <Timer key={attempt} startedAt={startedAt} />
+          ) : (
+            <span className="font-mono">{finalTime}</span>
+          )}
           <button
             type="button"
             onClick={restart}
@@ -78,6 +83,10 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
           <Link href={`/challenges/${challenge.slug}`} className={`${buttonStyles.secondary} gap-2`}>
             <MoveLeft size={18} aria-hidden="true" />
             Back to Challenge
+          </Link>
+          <Link href="/solo" className={`${buttonStyles.secondary} gap-2`}>
+            <MoveLeft size={18} aria-hidden="true" />
+            Back to Solo
           </Link>
         </div>
       </div>
@@ -101,11 +110,11 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
           )}
         </div>
       </div>
-      {resultsVisible && finishTime !== null && (
+      {resultsVisible && finalTime !== null && (
         <OverlayCard
           header="Challenge complete"
           lines={[
-            `Your time: ${(finishTime / 1000).toFixed(2)}s`,
+            `Your time: ${finalTime}`,
             `Recommended time: ${challenge.recommendedTime}s`,
           ]}
           closeLabel="Close challenge results"
