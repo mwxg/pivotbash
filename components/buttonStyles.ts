@@ -2,5 +2,5 @@ const base = "inline-flex cursor-pointer items-center justify-center rounded-md 
 
 export const buttonStyles = {
   primary: `${base} bg-accent text-page hover:bg-accent/90`,
-  secondary: `${base} bg-button-secondary text-accent hover:bg-accent hover:text-page`,
+  secondary: `${base} bg-button-secondary text-accent hover:bg-button-secondary-hover`,
 };
