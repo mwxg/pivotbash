@@ -14,13 +14,16 @@ function Timer({ startedAt }: { startedAt: RefObject<number> }) {
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
+    let frame: number;
+    function tick() {
       setElapsed(performance.now() - startedAt.current);
-    }, 100);
-    return () => window.clearInterval(interval);
+      frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [startedAt]);
 
-  return <span className="font-mono">{(elapsed / 1000).toFixed(1)}s</span>;
+  return <span className="font-mono">{(elapsed / 1000).toFixed(2)}s</span>;
 }
 
 export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
