@@ -1,3 +1,4 @@
+import { Ribbon } from "./ribbon/Ribbon";
 import { Worksheet } from "./Worksheet";
 import { useWorksheet } from "./useWorksheet";
 import { pasteCells, updateCell, type Workbook } from "./workbook";
@@ -7,6 +8,7 @@ type WorkbookEditorProps = {
   onWorkbookChange: (workbook: Workbook) => void;
   onSave?: (workbook: Workbook) => void;
   autoFocus?: boolean;
+  showRibbon?: boolean;
 };
 
 export function WorkbookEditor(props: WorkbookEditorProps) {
@@ -14,7 +16,9 @@ export function WorkbookEditor(props: WorkbookEditorProps) {
   return <WorksheetEditor key={String(props.workbook.editable)} {...props} />;
 }
 
-function WorksheetEditor({ workbook, onWorkbookChange, onSave, autoFocus }: WorkbookEditorProps) {
+function WorksheetEditor({
+  workbook, onWorkbookChange, onSave, autoFocus, showRibbon = true,
+}: WorkbookEditorProps) {
   const controller = useWorksheet({
     editable: workbook.editable,
     autoFocus,
@@ -33,5 +37,10 @@ function WorksheetEditor({ workbook, onWorkbookChange, onSave, autoFocus }: Work
     },
   });
 
-  return <Worksheet controller={controller} />;
+  return (
+    <>
+      {showRibbon && workbook.editable && <Ribbon />}
+      <Worksheet controller={controller} />
+    </>
+  );
 }
