@@ -1,7 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cellFromInput, initializeWorkbook } from "../spreadsheet/workbook.ts";
+import { cellFromInput, initializeWorkbook, pasteCells, updateCell } from "../spreadsheet/workbook.ts";
 import { submitChallenge } from "./challenge-submission.ts";
+import { copyAndPaste } from "./data/copy-and-paste.ts";
+
+test("Copy and Paste requires both fruit columns and ignores edits outside A1:B5", () => {
+  const { startingWorkbook, answerWorkbook, validation } = copyAndPaste;
+  const solved = workbook => submitChallenge(workbook, answerWorkbook, 0, null, validation).finishTime !== null;
+  const block = startingWorkbook.sheets[0].cells.slice(0, 5).map(row => [row[0]]);
+  const copied = pasteCells(startingWorkbook, 0, 0, 1, block);
+  const cut = pasteCells(startingWorkbook, 0, 0, 1, block, { rowIndex: 0, columnIndex: 0 });
+
+  assert.equal(solved(copied), true);
+  assert.equal(solved(updateCell(copied, 0, 0, 3, "scratch")), true);
+  assert.equal(solved(updateCell(copied, 0, 5, 1, "scratch")), true);
+  assert.equal(solved(cut), false);
+  assert.equal(solved(updateCell(copied, 0, 0, 0, "changed")), false);
+  assert.equal(solved(updateCell(copied, 0, 4, 1, "wrong")), false);
+});
 
 function book(input = "") {
   const row = ["10", "20", input, "=C1*2"].map(cellFromInput);
