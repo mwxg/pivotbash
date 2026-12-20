@@ -1,11 +1,15 @@
 import { parseCellInput, type CellPosition, type CellValue } from "../cell.ts";
 import { formulaError, type FormulaError } from "./errors.ts";
+import { resolveArgument } from "./functions/arguments.ts";
+import { spreadsheetFunctions } from "./functions/registry.ts";
+import type { FormulaFunction } from "./functions/types";
 import type { SheetBounds } from "./references";
 import type { BinaryOperator, FormulaNode } from "./types";
 
 type NumericResult = number | FormulaError;
 export type EvaluationContext = {
   bounds: SheetBounds;
+  functions?: ReadonlyMap<string, FormulaFunction>;
   // A blank cell returns null and an invalid address returns undefined.
   resolveReference: (position: CellPosition) => CellValue | undefined;
 };
@@ -38,7 +42,19 @@ function calculate(operator: BinaryOperator, left: number, right: number): Numer
   }
 }
 
+function evaluateCall(node: Extract<FormulaNode, { type: "function" }>, context: EvaluationContext): CellValue {
+  const definition = (context.functions ?? spreadsheetFunctions).get(node.name.toUpperCase());
+  if (!definition) return formulaError("#NAME?");
+  const count = node.arguments.length;
+  if (count < definition.minArguments || count > definition.maxArguments) return formulaError("#VALUE!");
+
+  const args = node.arguments.map(argument => () => resolveArgument(argument, context, evaluateFormula));
+  const value = definition.evaluate(args);
+  return typeof value === "number" ? finite(value) : value;
+}
+
 export function evaluateFormula(expression: FormulaNode, context: EvaluationContext): CellValue {
+  if (expression.type === "function") return evaluateCall(expression, context);
   // Only arithmetic coerces text and booleans. A direct reference preserves their types.
   if (expression.type === "reference") {
     const value = context.resolveReference(expression.reference);
@@ -56,7 +72,6 @@ export function evaluateFormula(expression: FormulaNode, context: EvaluationCont
   }
   if (node.type === "error") return formulaError(node.code);
   if (node.type === "range") return formulaError("#VALUE!");
-  if (node.type === "function") return formulaError("#NAME?");
   let result = node.type === "number" ? finite(node.value) : numeric(evaluateFormula(node, context));
   while (pending.length) {
     if (typeof result !== "number") return result;

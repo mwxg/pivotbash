@@ -5,3 +5,12 @@ export type FunctionArgument =
   | { type: "scalar"; value: CellValue }
   | { type: "reference"; value: CellValue }
   | { type: "range"; bounds: CellBounds; values: Iterable<CellValue> };
+
+export type FormulaFunction = {
+  name: string;
+  description: string;
+  minArguments: number;
+  maxArguments: number;
+  // Resolve only the arguments the function needs.
+  evaluate: (args: readonly (() => FunctionArgument)[]) => CellValue;
+};

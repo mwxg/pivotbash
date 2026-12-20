@@ -1,0 +1,13 @@
+import type { FormulaFunction } from "./types";
+
+export function createFunctionRegistry(definitions: readonly FormulaFunction[]): ReadonlyMap<string, FormulaFunction> {
+  const registry = new Map<string, FormulaFunction>();
+  for (const definition of definitions) {
+    const name = definition.name.toUpperCase();
+    if (registry.has(name)) throw new Error(`Duplicate spreadsheet function: ${name}`);
+    registry.set(name, definition);
+  }
+  return registry;
+}
+
+export const spreadsheetFunctions = createFunctionRegistry([]);
