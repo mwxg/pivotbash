@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { CellClipboard } from "./clipboard";
+import { createClipboardPayload, type CellClipboard } from "./clipboard";
 import { cellBounds, type CellBounds } from "./ranges";
 import { canPasteCells, displayCellValue, editCell, type Cell, type CellPosition, type PendingEdit, type Sheet } from "./workbook";
 
@@ -198,9 +198,7 @@ export function useWorksheet({
     const block = getSelectedCells();
     if (!block[0]?.length) return null;
 
-    const payload: CellClipboard = kind === "cut"
-      ? { kind, block, cutId: crypto.randomUUID() }
-      : { kind, block };
+    const payload = createClipboardPayload(kind, block, selectionBounds);
 
     return {
       payload,

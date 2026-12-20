@@ -1,11 +1,30 @@
 import { isFormulaError } from "./formulas/errors.ts";
-import { cellFromInput, displayCellValue, type Cell } from "./workbook.ts";
+import type { CellBounds } from "./ranges";
+import { cellFromInput, displayCellValue, type Cell, type CellPosition } from "./workbook.ts";
 
 const cellFormat = "application/x-pivotbash-cells+json";
 
-export type CellClipboard =
-  | { kind: "copy"; block: Cell[][] }
-  | { kind: "cut"; block: Cell[][]; cutId: string };
+export type CellClipboard = {
+  block: Cell[][];
+  // External and older clipboard payloads may have no source coordinates.
+  source?: CellPosition;
+} & ({ kind: "copy" } | { kind: "cut"; cutId: string });
+
+export function createClipboardPayload(kind: CellClipboard["kind"], block: Cell[][], bounds: CellBounds) {
+  const source = { rowIndex: bounds.firstRow, columnIndex: bounds.firstColumn };
+  return kind === "cut"
+    ? { kind, block, source, cutId: crypto.randomUUID() }
+    : { kind, block, source };
+}
+
+function readSource(data: unknown, height: number, width: number): CellPosition | undefined {
+  if (!data || typeof data !== "object" || !("rowIndex" in data) || !("columnIndex" in data)) return;
+  const { rowIndex, columnIndex } = data;
+  if (typeof rowIndex !== "number" || !Number.isSafeInteger(rowIndex) || rowIndex < 0 ||
+      typeof columnIndex !== "number" || !Number.isSafeInteger(columnIndex) || columnIndex < 0 ||
+      !Number.isSafeInteger(rowIndex + height) || !Number.isSafeInteger(columnIndex + width)) return;
+  return { rowIndex, columnIndex };
+}
 
 function isCell(data: unknown): data is Cell {
   if (typeof data !== "object" || data === null || !("value" in data) || !("alignment" in data)) return false;
@@ -35,9 +54,13 @@ function readCellFormat(data: string): CellClipboard | null {
     const width = block[0].length;
     if (!block.every((row) => Array.isArray(row) && row.length === width && row.every(isCell))) return null;
 
-    if (typeof payload === "object" && payload !== null &&
-      "kind" in payload && payload.kind === "cut" && "cutId" in payload && typeof payload.cutId === "string") {
-      return { kind: "cut", block, cutId: payload.cutId };
+    if (typeof payload === "object" && payload !== null && "block" in payload) {
+      const source = "source" in payload ? readSource(payload.source, block.length, width) : undefined;
+      const cells = source ? { block, source } : { block };
+      if ("kind" in payload && payload.kind === "cut" && "cutId" in payload && typeof payload.cutId === "string") {
+        return { kind: "cut", ...cells, cutId: payload.cutId };
+      }
+      return { kind: "copy", ...cells };
     }
 
     return { kind: "copy", block };
