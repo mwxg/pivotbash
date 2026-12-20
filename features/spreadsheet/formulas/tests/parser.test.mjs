@@ -7,6 +7,9 @@ import { FormulaSyntaxError } from "../types.ts";
 // Compact prefix notation makes the grouping in each tree explicit.
 function tree(node) {
   switch (node.type) {
+    case "error": return node.code;
+    case "range": return [":", formatReference(node.start), formatReference(node.end)];
+    case "function": return [node.name, ...node.arguments.map(tree)];
     case "number": return node.value;
     case "reference": return formatReference(node.reference);
     case "unary": return [node.operator, tree(node.operand)];
@@ -47,6 +50,30 @@ test("missing operands, unmatched groups and trailing tokens fail at the offendi
   }
 });
 
+test("ranges preserve written endpoint order and independent locks", () => {
+  assert.deepEqual(tree(parseFormula("=$b10 : a$1")), [":", "$B10", "A$1"]);
+  assert.deepEqual(tree(parseFormula("=A1:A1")), [":", "A1", "A1"]);
+});
+
+test("nested calls accept complete expressions, ranges, errors and empty argument lists", () => {
+  assert.deepEqual(tree(parseFormula("=1+average(sum($a$1:A5, B1*2),sum(C1:D5),#REF!,pi())*3")),
+    ["+", 1, ["*", ["AVERAGE", ["SUM", [":", "$A$1", "A5"], ["*", "B1", 2]],
+      ["SUM", [":", "C1", "D5"]], "#REF!", ["PI"]], 3]]);
+  assert.deepEqual(tree(parseFormula("=-unknown(A1)%^2")), ["^", ["%", ["-", ["UNKNOWN", "A1"]]], 2]);
+});
+
+test("malformed calls and ranges report the first invalid offset", () => {
+  for (const [source, position] of [
+    ["=SUM(", 5], ["=SUM(A1", 7], ["=SUM(A1,)", 8], ["=SUM(,A1)", 5],
+    ["=SUM(A1,,B1)", 8], ["=SUM(A1 B1)", 8], ["=A1,B1", 3], ["=SUM(A1))", 8],
+    ["=SUM(:B1)", 5], ["=SUM(A1:)", 8], ["=A1:", 4], ["=A1:5", 4], ["=A1:B2:C3", 6],
+  ]) {
+    assert.throws(() => parseFormula(source),
+      error => error instanceof FormulaSyntaxError && error.position === position, source);
+  }
+});
+
 test("excessive nesting produces a controlled syntax error", () => {
+  assert.throws(() => parseFormula("=" + "SUM(".repeat(5000) + "1" + ")".repeat(5000)), FormulaSyntaxError);
   assert.throws(() => parseFormula("=" + "(".repeat(5000) + "1" + ")".repeat(5000)), FormulaSyntaxError);
 });

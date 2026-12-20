@@ -11,6 +11,8 @@ export type FormulaToken = { start: number; end: number } & (
 );
 
 export type FormulaNode =
+  | { type: "range"; start: CellReference; end: CellReference }
+  | { type: "function"; name: string; arguments: FormulaNode[] }
   | { type: "error"; code: FormulaErrorCode }
   | { type: "number"; value: number }
   | { type: "reference"; reference: CellReference }

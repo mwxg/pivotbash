@@ -14,7 +14,13 @@ export function rewriteReferences(
   let tokens;
   try {
     tokens = tokenizeFormula(source);
-    if (options?.requireValidFormula) parseTokens(tokens, source.length);
+    if (options?.requireValidFormula) {
+      // Keep copy and move formulas intact until range-aware rewriting is available.
+      if (tokens.some(t => t.type === "identifier" || (t.type === "symbol" && t.symbol === ":"))) {
+        return source;
+      }
+      parseTokens(tokens, source.length);
+    }
   } catch (error) {
     // keep unsupported input intact so the user can correct it
     if (error instanceof FormulaSyntaxError) return source;

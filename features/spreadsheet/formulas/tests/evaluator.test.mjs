@@ -8,6 +8,15 @@ function evaluate(source, cells = []) {
   return evaluateFormula(parseFormula(source), ({ rowIndex, columnIndex }) => cells[rowIndex]?.[columnIndex]);
 }
 
+test("unimplemented functions and scalar ranges propagate structured errors through arithmetic", () => {
+  for (const source of ["=SUM(A1:B2)", "=-UNKNOWN(1)*2", "=1+PI()"]) {
+    assert.deepEqual(evaluate(source), formulaError("#NAME?"));
+  }
+  for (const source of ["=A1:B2", "=A1:B2*2", "=1+A1:B2"]) {
+    assert.deepEqual(evaluate(source), formulaError("#VALUE!"));
+  }
+});
+
 test("arithmetic follows the parsed operator order", () => {
   for (const [source, expected] of [
     ["=2+3*4", 14], ["=(2+3)*4", 20], ["=10-4", 6], ["=10/4", 2.5],
