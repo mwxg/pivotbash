@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import type { CellClipboard } from "./clipboard";
+import { cellBounds, type CellBounds } from "./ranges";
 import { canPasteCells, displayCellValue, editCell, type Cell, type CellPosition, type PendingEdit, type Sheet } from "./workbook";
 
 type CellSelection =
@@ -7,7 +8,6 @@ type CellSelection =
   | { kind: "range"; anchor: CellPosition; extent: CellPosition };
 type SelectionState = { selection: CellSelection; activeCell: CellPosition };
 type CellEdit = PendingEdit & { mode: "enter" | "edit" };
-type CellBounds = { firstRow: number; lastRow: number; firstColumn: number; lastColumn: number };
 type ClipboardRange =
   | { kind: "copy"; bounds: CellBounds }
   | { kind: "cut"; bounds: CellBounds; cutId: string };
@@ -54,11 +54,8 @@ export function useWorksheet({
 
   const selectionStart = selection.kind === "cell" ? selection.cell : selection.anchor;
   const selectionEnd = selection.kind === "cell" ? selection.cell : selection.extent;
-  const firstRow = Math.min(selectionStart.rowIndex, selectionEnd.rowIndex);
-  const lastRow = Math.max(selectionStart.rowIndex, selectionEnd.rowIndex);
-  const firstColumn = Math.min(selectionStart.columnIndex, selectionEnd.columnIndex);
-  const lastColumn = Math.max(selectionStart.columnIndex, selectionEnd.columnIndex);
-  const selectionBounds = { firstRow, lastRow, firstColumn, lastColumn };
+  const selectionBounds = cellBounds(selectionStart, selectionEnd);
+  const { firstRow, lastRow, firstColumn, lastColumn } = selectionBounds;
 
   const focusSelectedCell = useCallback((button: HTMLButtonElement | null) => {
     activeButton.current = button;
