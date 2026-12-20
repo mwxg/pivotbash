@@ -39,12 +39,12 @@ test("rectangular paste resolves forward references and ignores clipboard caches
   assert.deepEqual(values(cleared), [0, 0, null, null]);
 });
 
-test("cut updates dependents of both the cleared source and destination", () => {
+test("cut redirects source references and invalidates overwritten destination references", () => {
   const book = pasteCells(blank(), 0, 0, 0, [
     ["7", "=a1+1", "2", "=c1*3"].map(cellFromInput),
   ]);
   const moved = pasteCells(book, 0, 0, 2, [[createCell(7)]], { rowIndex: 0, columnIndex: 0 });
-  assert.deepEqual(values(moved), [null, 1, 7, 21]);
+  assert.deepEqual(values(moved), [null, 8, 7, formulaError("#REF!")]);
   assert.deepEqual(values(book), [7, 8, 2, 6]);
 });
 

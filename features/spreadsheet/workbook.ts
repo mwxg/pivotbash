@@ -1,6 +1,8 @@
 import { createCell, sameCellValue, type Cell, type CellAlignment, type CellPosition, type CellValue } from "./cell.ts";
 import { normalizeFormula } from "./formulas/normalize.ts";
 import { recalculateWorkbook } from "./formulas/recalculate.ts";
+import { redirectMovedReferences } from "./formulas/redirect.ts";
+import { cellBounds } from "./ranges.ts";
 
 export * from "./cell.ts";
 
@@ -19,19 +21,22 @@ function normalizeCell(cell: Cell): Cell {
   return formula === cell.formula ? cell : { ...cell, formula };
 }
 
+function rewriteSheetFormulas(sheet: Sheet, rewrite: (formula: string) => string): Sheet {
+  let cells = sheet.cells;
+  sheet.cells.forEach((row, r) => row.forEach((cell, c) => {
+    if (cell.formula === null) return;
+    const formula = rewrite(cell.formula);
+    if (formula === cell.formula) return;
+    if (cells === sheet.cells) cells = cells.slice();
+    if (cells[r] === row) cells[r] = row.slice();
+    cells[r][c] = { ...cell, formula };
+  }));
+  return cells === sheet.cells ? sheet : { ...sheet, cells };
+}
+
 // Prepare loaded workbooks before they reach the editor, preview or answer checker.
 export function initializeWorkbook(workbook: Workbook): Workbook {
-  const sheets = workbook.sheets.map(sheet => {
-    let cells = sheet.cells;
-    sheet.cells.forEach((row, r) => row.forEach((cell, c) => {
-      const normalized = normalizeCell(cell);
-      if (normalized === cell) return;
-      if (cells === sheet.cells) cells = cells.slice();
-      if (cells[r] === row) cells[r] = row.slice();
-      cells[r][c] = normalized;
-    }));
-    return cells === sheet.cells ? sheet : { ...sheet, cells };
-  });
+  const sheets = workbook.sheets.map(sheet => rewriteSheetFormulas(sheet, normalizeFormula));
   return recalculateWorkbook(sheets.every((sheet, i) => sheet === workbook.sheets[i])
     ? workbook : { ...workbook, sheets });
 }
@@ -91,26 +96,32 @@ export function pasteCells(
       current.formula === cell.formula && current.alignment === cell.alignment;
   })) ? cutSource : undefined;
 
-  return recalculateWorkbook({
-    ...workbook,
-    sheets: workbook.sheets.map((current, currentSheet) =>
-      currentSheet === sheetIndex
-        ? {
-            ...current,
-            cells: current.cells.map((row, currentRow) => {
-              const pastedRow = block[currentRow - rowIndex];
-              const sourceRow = source ? block[currentRow - source.rowIndex] : undefined;
-              if (!pastedRow && !sourceRow) return row;
+  if (source && source.rowIndex === rowIndex && source.columnIndex === columnIndex) return workbook;
 
-              return row.map((cell, currentColumn) => {
-                const pastedCell = pastedRow?.[currentColumn - columnIndex];
-                if (pastedCell) return { ...normalizeCell(pastedCell) };
-                if (source && sourceRow?.[currentColumn - source.columnIndex]) return createCell(null);
-                return cell;
-              });
-            }),
-          }
-        : current,
-    ),
+  const cells = sheet.cells.map((row, currentRow) => {
+    const pastedRow = block[currentRow - rowIndex];
+    const sourceRow = source ? block[currentRow - source.rowIndex] : undefined;
+    if (!pastedRow && !sourceRow) return row;
+
+    return row.map((cell, currentColumn) => {
+      const pastedCell = pastedRow?.[currentColumn - columnIndex];
+      if (pastedCell) return { ...normalizeCell(pastedCell) };
+      if (source && sourceRow?.[currentColumn - source.columnIndex]) return createCell(null);
+      return cell;
+    });
   });
+
+  const sheets = workbook.sheets.slice();
+  sheets[sheetIndex] = { ...sheet, cells };
+  if (source) {
+    const bounds = cellBounds(source, {
+      rowIndex: source.rowIndex + block.length - 1,
+      columnIndex: source.columnIndex + block[0].length - 1,
+    });
+    const destination = { rowIndex, columnIndex };
+    // Rewrite the completed move once, including formulas inside the pasted block.
+    sheets[sheetIndex] = rewriteSheetFormulas(sheets[sheetIndex], formula =>
+      redirectMovedReferences(formula, bounds, destination));
+  }
+  return recalculateWorkbook({ ...workbook, sheets });
 }
