@@ -2,15 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fillCells } from "../fill.ts";
 import { parseRange } from "../ranges.ts";
-import { cellFromInput, createCell, createSheet, initializeWorkbook } from "../workbook.ts";
-
-function book(...rows) {
-  const cells = rows.map(row => row.map(cellFromInput));
-  return initializeWorkbook({ editable: true, sheets: [{ cells }] });
-}
+import { createCell, createSheet } from "../workbook.ts";
+import { bookFromInputs } from "./helpers.mjs";
 
 test("fill down copies the top row, translates locks and refreshes outside dependents", () => {
-  const original = book(
+  const original = bookFromInputs(
     ["2", "Apple", "=A1*$A$1", "=C3+1"],
     ["3", "old", "99", ""],
     ["5", "", "", ""],
@@ -27,7 +23,7 @@ test("fill down copies the top row, translates locks and refreshes outside depen
 });
 
 test("fill right uses each row's leftmost cell and recalculates the complete rectangle", () => {
-  const original = book(["1", "2", "3", "4"], ["7", "", "", ""], ["=A$1+$A2", "", "", ""]);
+  const original = bookFromInputs(["1", "2", "3", "4"], ["7", "", "", ""], ["=A$1+$A2", "", "", ""]);
   const rows = fillCells(original, 0, parseRange("A2:D3"), "right").sheets[0].cells;
   assert.deepEqual(rows[1].map(cell => cell.value), [7, 7, 7, 7]);
   assert.deepEqual(rows[2].map(cell => cell.value), [8, 9, 10, 11]);
@@ -36,7 +32,7 @@ test("fill right uses each row's leftmost cell and recalculates the complete rec
 });
 
 test("single cells use the neighbor above or to the left", () => {
-  const original = book(["2", "=A1*3"], ["5", ""]);
+  const original = bookFromInputs(["2", "=A1*3"], ["5", ""]);
   const down = fillCells(original, 0, parseRange("B2"), "down");
   const right = fillCells(original, 0, parseRange("B2"), "right");
   assert.equal(down.sheets[0].cells[1][1].formula, "=A2*3");
@@ -45,7 +41,7 @@ test("single cells use the neighbor above or to the left", () => {
 });
 
 test("single rows and columns copy blanks, booleans and explicit formatting", () => {
-  const original = book(["", "", "old"], ["old", "old", "old"]);
+  const original = bookFromInputs(["", "", "old"], ["old", "old", "old"]);
   const rows = original.sheets[0].cells;
   rows[0][0] = createCell(null, "right");
   rows[0][1] = createCell(false, "center");
@@ -57,7 +53,7 @@ test("single rows and columns copy blanks, booleans and explicit formatting", ()
 
 test("translation uses the selected sheet's limits and leaves other sheets alone", () => {
   const first = createSheet(4, 4);
-  const original = book(["=B1", "2"]);
+  const original = bookFromInputs(["=B1", "2"]);
   original.sheets.unshift(first);
   const result = fillCells(original, 1, parseRange("A1:B1"), "right");
   assert.equal(result.sheets[0], first);
@@ -66,7 +62,7 @@ test("translation uses the selected sheet's limits and leaves other sheets alone
 });
 
 test("missing sources, invalid bounds and read-only workbooks are no-ops", () => {
-  const original = book(["1", "2"], ["3", "4"]);
+  const original = bookFromInputs(["1", "2"], ["3", "4"]);
   const preview = { ...original, editable: false };
   const bounds = parseRange("A1:B2");
   assert.equal(fillCells(preview, 0, bounds, "down"), preview);

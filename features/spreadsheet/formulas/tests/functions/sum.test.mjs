@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cellFromInput, initializeWorkbook, updateCell } from "../../../workbook.ts";
+import { bookFromInputs } from "../../../tests/helpers.mjs";
+import { updateCell } from "../../../workbook.ts";
 import { formulaError } from "../../errors.ts";
 import { evaluateFormula } from "../../evaluator.ts";
 import { parseFormula } from "../../parser.ts";
-
-function evaluate(source, cells = []) {
-  return evaluateFormula(parseFormula(source), {
-    bounds: { rowCount: cells.length, columnCount: cells[0]?.length ?? 0 },
-    resolveReference: ({ rowIndex, columnIndex }) => cells[rowIndex]?.[columnIndex],
-  });
-}
+import { evaluate } from "../helpers.mjs";
 
 test("SUM combines reversed locked rectangles, repeated cells, expressions and nested calls", () => {
   const cells = [[1, 2], [3, 4]];
@@ -53,9 +48,12 @@ test("SUM stops reading both the range and remaining arguments after the first e
 });
 
 test("editing inputs recalculates formula cells, their sum and downstream arithmetic", () => {
-  const cells = [["10", "=A1*2"], ["20", "=A2*2"], ["30", "=A3*2"], ["=B4*10%", "=sum(b1:b3)"]]
-    .map(row => row.map(value => cellFromInput(value)));
-  const original = initializeWorkbook({ editable: true, sheets: [{ cells }] });
+  const original = bookFromInputs(
+    ["10", "=A1*2"],
+    ["20", "=A2*2"],
+    ["30", "=A3*2"],
+    ["=B4*10%", "=sum(b1:b3)"],
+  );
   const edited = updateCell(original, 0, 1, 0, 50);
   assert.deepEqual(original.sheets[0].cells[3].map(cell => cell.value), [12, 120]);
   assert.deepEqual(edited.sheets[0].cells[3].map(cell => cell.value), [18, 180]);

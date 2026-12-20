@@ -1,15 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { formulaError } from "../errors.ts";
-import { evaluateFormula } from "../evaluator.ts";
-import { parseFormula } from "../parser.ts";
-
-function evaluate(source, cells = []) {
-  return evaluateFormula(parseFormula(source), {
-    bounds: { rowCount: cells.length, columnCount: cells[0]?.length ?? 0 },
-    resolveReference: ({ rowIndex, columnIndex }) => cells[rowIndex]?.[columnIndex],
-  });
-}
+import { evaluate } from "./helpers.mjs";
 
 test("unimplemented functions and scalar ranges propagate structured errors through arithmetic", () => {
   for (const source of ["=UNKNOWN(A1:B2)", "=-UNKNOWN(1)*2", "=1+PI()"]) {

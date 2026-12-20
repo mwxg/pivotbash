@@ -1,17 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cellFromInput, initializeWorkbook, pasteCells, updateCell } from "../workbook.ts";
+import { pasteCells, updateCell } from "../workbook.ts";
+import { bookFromInputs } from "./helpers.mjs";
 import { formulaError } from "../formulas/errors.ts";
 
 const a1 = { rowIndex: 0, columnIndex: 0 };
 
-function book(...rows) {
-  const cells = rows.map(row => row.map(cellFromInput));
-  return initializeWorkbook({ editable: true, sheets: [{ cells }] });
-}
-
 test("overlapping moves redirect each original reference once and invalidate the displaced target", () => {
-  const original = book(["1", "2", "3", "=A1+B1+C1"]);
+  const original = bookFromInputs(["1", "2", "3", "=A1+B1+C1"]);
   const row = original.sheets[0].cells[0];
   const result = pasteCells(original, 0, 0, 1, [row.slice(0, 2)], a1);
   const moved = result.sheets[0].cells[0];
@@ -21,7 +17,7 @@ test("overlapping moves redirect each original reference once and invalidate the
 });
 
 test("a rectangle redirects internal and external references while retaining locks and unrelated rows", () => {
-  const original = book(
+  const original = bookFromInputs(
     ["10", "=$A1*2", "=B$1+5", "", ""],
     ["20", "=A2+$A$1", "=$B$2", "", ""],
     ["", "", "", "", ""],
@@ -43,8 +39,8 @@ test("a rectangle redirects internal and external references while retaining loc
 });
 
 test("a moved formula retains outside references and other sheets stay untouched", () => {
-  const original = book(["=B1+1", "2", "", "=A1"]);
-  const other = book(["7", "=A1"]).sheets[0];
+  const original = bookFromInputs(["=B1+1", "2", "", "=A1"]);
+  const other = bookFromInputs(["7", "=A1"]).sheets[0];
   const workbook = { ...original, sheets: [...original.sheets, other] };
   const result = pasteCells(workbook, 0, 0, 2, [[original.sheets[0].cells[0][0]]], a1);
   const row = result.sheets[0].cells[0];
@@ -55,7 +51,7 @@ test("a moved formula retains outside references and other sheets stay untouched
 });
 
 test("ordinary pastes and stale cuts leave dependent addresses intact", () => {
-  const original = book(["1", "2", "=A1+B1"]);
+  const original = bookFromInputs(["1", "2", "=A1+B1"]);
   const block = [[original.sheets[0].cells[0][0]]];
   const changed = updateCell(original, 0, 0, 0, 10);
   for (const source of [undefined, a1]) {
@@ -67,7 +63,7 @@ test("ordinary pastes and stale cuts leave dependent addresses intact", () => {
 });
 
 test("same-position, out-of-bounds and read-only moves leave the workbook untouched", () => {
-  const original = book(["1", "=A1"]);
+  const original = bookFromInputs(["1", "=A1"]);
   const block = [[original.sheets[0].cells[0][0]]];
   const preview = { ...original, editable: false };
   assert.equal(pasteCells(original, 0, 0, 0, block, a1), original);
