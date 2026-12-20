@@ -1,12 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 import type { CellClipboard } from "./clipboard";
-import { canPasteCells, displayCellValue, editCell, type Cell, type CellPosition, type Sheet } from "./workbook";
+import { canPasteCells, displayCellValue, editCell, type Cell, type CellPosition, type PendingEdit, type Sheet } from "./workbook";
 
 type CellSelection =
   | { kind: "cell"; cell: CellPosition }
   | { kind: "range"; anchor: CellPosition; extent: CellPosition };
 type SelectionState = { selection: CellSelection; activeCell: CellPosition };
-type CellEdit = CellPosition & { draft: string; mode: "enter" | "edit" };
+type CellEdit = PendingEdit & { mode: "enter" | "edit" };
 type CellBounds = { firstRow: number; lastRow: number; firstColumn: number; lastColumn: number };
 type ClipboardRange =
   | { kind: "copy"; bounds: CellBounds }
@@ -16,7 +16,7 @@ type WorksheetOptions = {
   editable: boolean;
   autoFocus?: boolean;
   sheet: Sheet;
-  onSave?: (pending?: CellPosition & { cell: Cell }) => void;
+  onSave?: (pending: CellEdit | null) => void;
   onCellChange: (rowIndex: number, columnIndex: number, cell: Cell) => void;
   onWriteCells: (rowIndex: number, columnIndex: number, block: Cell[][], cutSource?: CellPosition) => void;
 };
@@ -48,11 +48,8 @@ export function useWorksheet({
     if (edit) {
       restoreFocus.current = true;
       setEdit(null);
-      const { rowIndex, columnIndex, draft } = edit;
-      onSave({ rowIndex, columnIndex, cell: editCell(sheet.cells[rowIndex][columnIndex], draft) });
-    } else {
-      onSave();
     }
+    onSave(edit);
   }
 
   const selectionStart = selection.kind === "cell" ? selection.cell : selection.anchor;

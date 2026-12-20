@@ -5,9 +5,9 @@ import { OverlayCard } from "@/components/OverlayCard";
 import Link from "next/link";
 import { buttonStyles } from "@/components/buttonStyles";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { haveSameWorkbookValues } from "../spreadsheet/compare-workbooks";
+import { submitChallenge } from "./challenge-submission";
 import { WorkbookEditor } from "../spreadsheet/WorkbookEditor";
-import type { Workbook } from "../spreadsheet/workbook";
+import type { PendingEdit, Workbook } from "../spreadsheet/workbook";
 import type { Challenge } from "./challenge";
 
 function Timer({ startedAt }: { startedAt: RefObject<number> }) {
@@ -38,12 +38,12 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
     startedAt.current = performance.now();
   }, [attempt]);
 
-  function checkAnswer(updated: Workbook) {
-    const elapsedAtSubmission = performance.now() - startedAt.current;
-    if (haveSameWorkbookValues(updated, challenge.answerWorkbook)) {
+  function checkAnswer(current: Workbook, pending: PendingEdit | null) {
+    const result = submitChallenge(current, challenge.answerWorkbook, startedAt.current, pending);
+    setWorkbook(result.workbook);
+    if (result.finishTime !== null) {
       setUnsolvedFlash(0);
-      setFinishTime(elapsedAtSubmission);
-      setWorkbook({ ...updated, editable: false });
+      setFinishTime(result.finishTime);
       setResultsVisible(true);
       return;
     }

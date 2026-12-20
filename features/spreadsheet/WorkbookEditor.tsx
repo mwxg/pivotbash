@@ -3,12 +3,12 @@ import { Ribbon } from "./ribbon/Ribbon";
 import { Worksheet } from "./Worksheet";
 import { WorksheetContext } from "./WorksheetContext";
 import { useWorksheet } from "./useWorksheet";
-import { pasteCells, type Workbook } from "./workbook";
+import { pasteCells, type PendingEdit, type Workbook } from "./workbook";
 
 type WorkbookEditorProps = {
   workbook: Workbook;
   onWorkbookChange: (workbook: Workbook) => void;
-  onSave?: (workbook: Workbook) => void;
+  onSave?: (workbook: Workbook, pending: PendingEdit | null) => void;
   autoFocus?: boolean;
   showRibbon?: boolean;
 };
@@ -25,12 +25,7 @@ function WorksheetEditor({
     editable: workbook.editable,
     autoFocus,
     sheet: workbook.sheets[0],
-    onSave: onSave && ((pending) => {
-      if (!pending) return onSave(workbook);
-      const updated = pasteCells(workbook, 0, pending.rowIndex, pending.columnIndex, [[pending.cell]]);
-      onWorkbookChange(updated);
-      onSave(updated);
-    }),
+    onSave: onSave && ((pending) => onSave(workbook, pending)),
     onCellChange(rowIndex, columnIndex, cell) {
       onWorkbookChange(pasteCells(workbook, 0, rowIndex, columnIndex, [[cell]]));
     },

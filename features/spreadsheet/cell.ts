@@ -5,6 +5,7 @@ export type CellValue = string | number | boolean | FormulaError | null;
 export type CellAlignment = "general" | "left" | "center" | "right";
 
 export type CellPosition = { rowIndex: number; columnIndex: number };
+export type PendingEdit = CellPosition & { draft: string };
 
 export type Cell = {
   value: CellValue;
