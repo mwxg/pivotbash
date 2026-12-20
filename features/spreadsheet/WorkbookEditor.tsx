@@ -1,4 +1,3 @@
-import { NameBox } from "./NameBox";
 import { fillCells } from "./fill";
 import { Ribbon } from "./ribbon/Ribbon";
 import { Worksheet } from "./Worksheet";
@@ -42,13 +41,8 @@ function WorksheetEditor({
 
   return (
     <WorksheetContext.Provider value={controller}>
-      {showRibbon && workbook.editable && (
-        <>
-          <Ribbon />
-          <NameBox />
-        </>
-      )}
-      <Worksheet validationRanges={validationRanges} />
+      {showRibbon && workbook.editable && <Ribbon />}
+      <Worksheet validationRanges={validationRanges} showFormulaBar={showRibbon} />
     </WorksheetContext.Provider>
   );
 }

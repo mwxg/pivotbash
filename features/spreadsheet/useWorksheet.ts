@@ -44,6 +44,10 @@ export function useWorksheet({
   const restoreFocus = useRef(autoFocus);
   const activeButton = useRef<HTMLButtonElement | null>(null);
   const saveEnabled = editable && Boolean(onSave);
+  const active = sheet.cells[activeCell.rowIndex]?.[activeCell.columnIndex];
+  const activeContents = active ? active.formula ?? displayCellValue(active) : "";
+  // Merely inspecting a cell must not reparse numeric-looking text or booleans.
+  const pendingEdit = edit?.mode === "edit" && edit.draft === activeContents ? null : edit;
 
   function save() {
     if (!editable || !onSave) return;
@@ -51,7 +55,7 @@ export function useWorksheet({
       restoreFocus.current = true;
       setEdit(null);
     }
-    onSave(edit);
+    onSave(pendingEdit);
   }
 
   const selectionStart = selection.kind === "cell" ? selection.cell : selection.anchor;
@@ -114,7 +118,7 @@ export function useWorksheet({
     if (!edit) return;
 
     restoreFocus.current = returnFocus;
-    if (commit) {
+    if (commit && pendingEdit) {
       const { rowIndex, columnIndex, draft } = edit;
       onCellChange(rowIndex, columnIndex, editCell(sheet.cells[rowIndex][columnIndex], draft));
     }
@@ -259,7 +263,7 @@ export function useWorksheet({
 
   return {
     state: {
-      sheet, editable, selection, activeCell, selectionBounds, edit,
+      sheet, editable, selection, activeCell, activeContents, selectionBounds, edit,
       clipboardRange, pasteMessage, saveEnabled,
     },
     actions: {

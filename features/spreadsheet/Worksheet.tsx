@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useMemo, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { FormulaBar } from "./FormulaBar";
 import { parseRange } from "./ranges";
 import { StatusBar } from "./StatusBar";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
@@ -20,7 +21,7 @@ const arrowDirections = new Map<string, CellPosition>([
   ["ArrowRight", right],
 ]);
 
-export function Worksheet({ validationRanges }: { validationRanges?: string[] }) {
+export function Worksheet({ validationRanges, showFormulaBar }: { validationRanges?: string[]; showFormulaBar: boolean }) {
   const controller = useWorksheetContext();
   const handleSelection = useMouseSelection(controller);
   const { state, actions, focusSelectedCell, finishEditOnBlur } = controller;
@@ -48,8 +49,11 @@ export function Worksheet({ validationRanges }: { validationRanges?: string[] })
     return () => window.removeEventListener("keydown", handleSave);
   }, [saveEnabled]);
 
+  const formulaInput = useRef<HTMLInputElement>(null);
+  const cellEditor = useRef<HTMLInputElement>(null);
   const focusEditor = useCallback((input: HTMLInputElement | null) => {
-    if (input) {
+    cellEditor.current = input;
+    if (input && document.activeElement !== formulaInput.current) {
       input.focus();
       const end = input.value.length;
       input.setSelectionRange(end, end);
@@ -90,7 +94,7 @@ export function Worksheet({ validationRanges }: { validationRanges?: string[] })
     startEdit(rowIndex, columnIndex);
   }
 
-  function handleEditorKeyDown(event: KeyboardEvent<HTMLTableElement>) {
+  function handleEditorKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (!edit || event.ctrlKey || event.metaKey || event.altKey) return;
     const { rowIndex, columnIndex, mode } = edit;
     if (event.key === "F2" && !event.shiftKey) {
@@ -115,7 +119,7 @@ export function Worksheet({ validationRanges }: { validationRanges?: string[] })
     if (!moveSelection(rowIndex, columnIndex, direction)) finishEdit(true, true);
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLTableElement>) {
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (editable && event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
       const key = event.key.toLowerCase();
       if (key === "d" || key === "r") {
@@ -198,6 +202,9 @@ export function Worksheet({ validationRanges }: { validationRanges?: string[] })
 
   return (
     <>
+      {editable && showFormulaBar && (
+        <FormulaBar inputRef={formulaInput} cellEditorRef={cellEditor} onKeyDown={handleKeyDown} />
+      )}
       <div className="isolate min-h-32 flex-1 overflow-auto scroll-pt-6 scroll-pl-8">
         <table
           aria-label="Worksheet"
@@ -211,7 +218,8 @@ export function Worksheet({ validationRanges }: { validationRanges?: string[] })
           onDoubleClick={handleCellDoubleClick}
           onKeyDown={handleKeyDown}
           onBlur={(event) => {
-            if (event.target instanceof HTMLInputElement) finishEditOnBlur();
+            if (event.target instanceof HTMLInputElement &&
+                (!event.relatedTarget || event.relatedTarget !== formulaInput.current)) finishEditOnBlur();
           }}
         >
           <thead>
