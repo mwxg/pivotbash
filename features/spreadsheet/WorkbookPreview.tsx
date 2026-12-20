@@ -6,10 +6,11 @@ import type { Workbook } from "./workbook";
 
 type WorkbookPreviewProps = {
   workbook: Workbook;
+  validationRanges?: string[];
   label: string;
 };
 
-export function WorkbookPreview({ workbook, label }: WorkbookPreviewProps) {
+export function WorkbookPreview({ workbook, label, validationRanges }: WorkbookPreviewProps) {
   return (
     <figure className="min-w-0 border border-panel-border">
       <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-panel-border bg-panel px-4 py-3">
@@ -22,6 +23,7 @@ export function WorkbookPreview({ workbook, label }: WorkbookPreviewProps) {
       <div className="flex max-h-[70vh] flex-col">
         <WorkbookEditor
           workbook={{ ...workbook, editable: false }}
+          validationRanges={validationRanges}
           onWorkbookChange={() => {}}
         />
       </div>

@@ -1,7 +1,9 @@
 import { memo, type ChangeEvent } from "react";
+import type { CellBounds } from "./ranges";
 import { cellAddress, displayCellValue, resolveAlignment, type Cell, type CellPosition } from "./workbook";
 
 type WorksheetRowProps = {
+  highlights?: "all" | CellBounds[];
   row: Cell[];
   rowIndex: number;
   activeColumn?: number;
@@ -59,6 +61,7 @@ function outlineEdges(
 }
 
 export const WorksheetRow = memo(function WorksheetRow({
+  highlights,
   row,
   rowIndex,
   activeColumn,
@@ -105,6 +108,11 @@ export const WorksheetRow = memo(function WorksheetRow({
       {row.map((cell, columnIndex) => {
         const isActive = columnIndex === activeColumn;
         const isSelected = containsColumn(columnIndex, selectedFirst, selectedLast);
+        const highlighted = highlights === "all" || highlights?.some(range =>
+          rowIndex >= range.firstRow && rowIndex <= range.lastRow &&
+          containsColumn(columnIndex, range.firstColumn, range.lastColumn)
+        );
+        const background = isSelected && !isActive ? "bg-range-fill" : highlighted ? "bg-validation-fill" : "";
         const selectedEdges = outlineEdges(columnIndex, selectedFirst, selectedLast, selectedTop, selectedBottom, 2);
         const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom, 1);
         const address = cellAddress(rowIndex, columnIndex);
@@ -115,7 +123,7 @@ export const WorksheetRow = memo(function WorksheetRow({
         return (
           <td
             key={columnIndex}
-            className={`relative border border-gridline p-0${isSelected && !isActive ? " bg-range-fill" : ""}`}
+            className={`relative border border-gridline p-0 ${background}`}
           >
             <div className="relative">
               {selectedEdges && (

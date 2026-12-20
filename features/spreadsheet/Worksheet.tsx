@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { parseRange } from "./ranges";
 import { StatusBar } from "./StatusBar";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
@@ -19,7 +20,7 @@ const arrowDirections = new Map<string, CellPosition>([
   ["ArrowRight", right],
 ]);
 
-export function Worksheet() {
+export function Worksheet({ validationRanges }: { validationRanges?: string[] }) {
   const controller = useWorksheetContext();
   const handleSelection = useMouseSelection(controller);
   const { state, actions, focusSelectedCell, finishEditOnBlur } = controller;
@@ -27,6 +28,11 @@ export function Worksheet() {
   const { firstRow, lastRow, firstColumn, lastColumn } = state.selectionBounds;
   const { startEdit, finishEdit, moveSelection, extendSelection, updateDraft } = actions;
   const columns = sheet.cells[0] ?? [];
+  const highlights = useMemo(() => {
+    if (editable) return undefined;
+    if (!validationRanges) return "all";
+    return validationRanges.map(parseRange).filter(range => range !== null);
+  }, [editable, validationRanges]);
   const save = useEffectEvent(actions.save);
 
   useEffect(() => {
@@ -246,6 +252,7 @@ export function Worksheet() {
               return (
                 <WorksheetRow
                   key={rowIndex}
+                  highlights={highlights}
                   row={row}
                   rowIndex={rowIndex}
                   activeColumn={activeCell.rowIndex === rowIndex ? activeCell.columnIndex : undefined}

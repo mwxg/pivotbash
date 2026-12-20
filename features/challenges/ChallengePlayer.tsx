@@ -9,6 +9,7 @@ import { submitChallenge } from "./challenge-submission";
 import { WorkbookEditor } from "../spreadsheet/WorkbookEditor";
 import type { PendingEdit, Workbook } from "../spreadsheet/workbook";
 import type { Challenge } from "./challenge";
+import { ValidationRanges } from "./ValidationRanges";
 
 function Timer({ startedAt }: { startedAt: RefObject<number> }) {
   const [elapsed, setElapsed] = useState(0);
@@ -67,7 +68,10 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
         <div>
           <h1 className="text-2xl font-semibold text-heading">{challenge.title}</h1>
           <p className="font-mono">{challenge.instructions}</p>
-          <p className="mt-1 text-sm text-muted">Ctrl+S to submit</p>
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            <ValidationRanges ranges={challenge.validation?.ranges} />
+            <p className="text-sm text-muted">Ctrl+S to submit</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {finalTime === null ? (
@@ -97,6 +101,7 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
       <WorkbookEditor
         key={attempt}
         workbook={workbook}
+        validationRanges={challenge.validation?.ranges}
         onWorkbookChange={setWorkbook}
         onSave={checkAnswer}
         autoFocus

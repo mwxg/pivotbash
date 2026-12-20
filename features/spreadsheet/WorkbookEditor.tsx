@@ -7,6 +7,7 @@ import { pasteCells, type PendingEdit, type Workbook } from "./workbook";
 
 type WorkbookEditorProps = {
   workbook: Workbook;
+  validationRanges?: string[];
   onWorkbookChange: (workbook: Workbook) => void;
   onSave?: (workbook: Workbook, pending: PendingEdit | null) => void;
   autoFocus?: boolean;
@@ -19,7 +20,7 @@ export function WorkbookEditor(props: WorkbookEditorProps) {
 }
 
 function WorksheetEditor({
-  workbook, onWorkbookChange, onSave, autoFocus, showRibbon = true,
+  workbook, validationRanges, onWorkbookChange, onSave, autoFocus, showRibbon = true,
 }: WorkbookEditorProps) {
   const controller = useWorksheet({
     editable: workbook.editable,
@@ -42,7 +43,7 @@ function WorksheetEditor({
           <NameBox />
         </>
       )}
-      <Worksheet />
+      <Worksheet validationRanges={validationRanges} />
     </WorksheetContext.Provider>
   );
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buttonStyles } from "@/components/buttonStyles";
 import { getChallengeBySlug } from "@/features/challenges/catalog";
+import { ValidationRanges } from "@/features/challenges/ValidationRanges";
 import { WorkbookPreview } from "@/features/spreadsheet/WorkbookPreview";
 
 export default async function ChallengeOverview({ params }: { params: Promise<{ slug: string }> }) {
@@ -24,12 +25,17 @@ export default async function ChallengeOverview({ params }: { params: Promise<{ 
           </p>
           <p className="font-mono text-xl">{challenge.instructions}</p>
           {challenge.description && <p className="text-sm text-muted">{challenge.description}</p>}
+          <ValidationRanges ranges={challenge.validation?.ranges} />
           <Link href={`/challenges/${slug}/play`} className={`${buttonStyles.primary} gap-2`}>
             Start
             <Play size={18} aria-hidden="true" />
           </Link>
         </div>
-        <WorkbookPreview workbook={challenge.startingWorkbook} label="Preview" />
+        <WorkbookPreview
+          workbook={challenge.startingWorkbook}
+          validationRanges={challenge.validation?.ranges}
+          label="Preview"
+        />
       </div>
     </>
   );
