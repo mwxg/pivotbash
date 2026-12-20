@@ -18,7 +18,7 @@ function isCell(data: unknown): data is Cell {
   return (
     (value === null || isFormulaError(value) || typeof value === "string" || typeof value === "boolean" ||
       (typeof value === "number" && Number.isFinite(value))) &&
-    (alignment === "left" || alignment === "center" || alignment === "right")
+    (alignment === "general" || alignment === "left" || alignment === "center" || alignment === "right")
   );
 }
 

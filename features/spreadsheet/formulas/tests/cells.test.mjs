@@ -46,7 +46,7 @@ test("clipboard validates formula and error fields and accepts legacy cells", ()
   }
   const cell = { ...cellFromInput("=1/0"), value: formulaError("#DIV/0!") };
   assert.deepEqual(read(cell).block[0][0], cell);
-  assert.deepEqual(read({ value: 1, alignment: "right" }).block[0][0], createCell(1));
+  assert.deepEqual(read({ value: 1, alignment: "right" }).block[0][0], createCell(1, "right"));
   assert.equal(read({ ...cell, formula: 12 }), null);
   assert.equal(read({ ...cell, value: { kind: "error", code: "unknown" } }), null);
 });

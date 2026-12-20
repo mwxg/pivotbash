@@ -2,7 +2,7 @@ import type { FormulaError } from "./formulas/errors";
 
 export type CellValue = string | number | boolean | FormulaError | null;
 
-export type CellAlignment = "left" | "center" | "right";
+export type CellAlignment = "general" | "left" | "center" | "right";
 
 export type CellPosition = { rowIndex: number; columnIndex: number };
 
@@ -26,7 +26,7 @@ export function cellAddress(rowIndex: number, columnIndex: number): string {
 
 export function createCell(
   value: CellValue,
-  alignment: CellAlignment = typeof value === "number" ? "right" : "left",
+  alignment: CellAlignment = "general",
 ): Cell {
   return { value, alignment, formula: null };
 }
@@ -34,6 +34,17 @@ export function createCell(
 export function cellFromInput(input: string): Cell {
   if (input.startsWith("=")) return { ...createCell(null), formula: input };
   return createCell(parseCellInput(input));
+}
+
+export function editCell(cell: Cell, input: string): Cell {
+  return { ...cellFromInput(input), alignment: cell.alignment };
+}
+
+export function resolveAlignment({ alignment, value }: Cell): Exclude<CellAlignment, "general"> {
+  if (alignment !== "general") return alignment;
+  if (typeof value === "number") return "right";
+  if (value === null || typeof value === "string") return "left";
+  return "center";
 }
 
 export function displayCellValue({ value, formula }: Cell): string {

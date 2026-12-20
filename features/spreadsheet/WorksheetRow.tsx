@@ -1,5 +1,5 @@
 import { memo, type ChangeEvent } from "react";
-import { cellAddress, displayCellValue, type Cell, type CellAlignment, type CellPosition } from "./workbook";
+import { cellAddress, displayCellValue, resolveAlignment, type Cell, type CellPosition } from "./workbook";
 
 type WorksheetRowProps = {
   row: Cell[];
@@ -21,7 +21,7 @@ type WorksheetRowProps = {
 };
 
 const cellClass = "absolute inset-0 block h-full w-full border-0 bg-transparent px-px whitespace-pre text-cell-text focus:outline-none";
-const alignmentClasses: Record<CellAlignment, string> = {
+const alignmentClasses: Record<ReturnType<typeof resolveAlignment>, string> = {
   left: "text-left",
   center: "text-center",
   right: "text-right",
@@ -109,7 +109,7 @@ export const WorksheetRow = memo(function WorksheetRow({
         const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom, 1);
         const address = cellAddress(rowIndex, columnIndex);
         const displayValue = displayCellValue(cell);
-        const alignedCellClass = `${cellClass} ${alignmentClasses[cell.alignment]}`;
+        const alignedCellClass = `${cellClass} ${alignmentClasses[resolveAlignment(cell)]}`;
         const isEditing = columnIndex === editColumn;
 
         return (

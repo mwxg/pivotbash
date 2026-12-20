@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import type { CellClipboard } from "./clipboard";
-import { canPasteCells, cellFromInput, type Cell, type CellPosition, type Sheet } from "./workbook";
+import { canPasteCells, editCell, type Cell, type CellPosition, type Sheet } from "./workbook";
 
 type CellSelection =
   | { kind: "cell"; cell: CellPosition }
@@ -48,7 +48,8 @@ export function useWorksheet({
     if (edit) {
       restoreFocus.current = true;
       setEdit(null);
-      onSave({ rowIndex: edit.rowIndex, columnIndex: edit.columnIndex, cell: cellFromInput(edit.draft) });
+      const { rowIndex, columnIndex, draft } = edit;
+      onSave({ rowIndex, columnIndex, cell: editCell(sheet.cells[rowIndex][columnIndex], draft) });
     } else {
       onSave();
     }
@@ -106,7 +107,8 @@ export function useWorksheet({
 
     restoreFocus.current = returnFocus;
     if (commit) {
-      onCellChange(edit.rowIndex, edit.columnIndex, cellFromInput(edit.draft));
+      const { rowIndex, columnIndex, draft } = edit;
+      onCellChange(rowIndex, columnIndex, editCell(sheet.cells[rowIndex][columnIndex], draft));
     }
     setEdit(null);
   }

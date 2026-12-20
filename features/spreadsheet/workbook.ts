@@ -52,7 +52,8 @@ export function updateCell(
   value: CellValue,
   alignment?: CellAlignment,
 ): Workbook {
-  const cell = createCell(value, alignment);
+  const current = workbook.sheets[sheetIndex]?.cells[rowIndex]?.[columnIndex];
+  const cell = createCell(value, alignment ?? current?.alignment);
   if (typeof value === "string" && value.startsWith("=")) {
     cell.formula = value;
     cell.value = null;
