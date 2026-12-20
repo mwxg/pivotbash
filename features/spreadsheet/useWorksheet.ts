@@ -17,7 +17,7 @@ type WorksheetOptions = {
   editable: boolean;
   autoFocus?: boolean;
   sheet: Sheet;
-  onSave?: (pending: CellEdit | null) => void;
+  onSave?: (pending: CellEdit | null) => string | undefined;
   onFill: (bounds: CellBounds, direction: FillDirection) => void;
   onCellChange: (rowIndex: number, columnIndex: number, cell: Cell) => void;
   onWriteCells: (rowIndex: number, columnIndex: number, block: Cell[][], cutSource?: CellPosition) => void;
@@ -40,7 +40,7 @@ export function useWorksheet({
   );
   const [edit, setEdit] = useState<CellEdit | null>(null);
   const [clipboardRange, setClipboardRange] = useState<ClipboardRange | null>(null);
-  const [pasteMessage, setPasteMessage] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
   const restoreFocus = useRef(autoFocus);
   const activeButton = useRef<HTMLButtonElement | null>(null);
   const saveEnabled = editable && Boolean(onSave);
@@ -55,7 +55,8 @@ export function useWorksheet({
       restoreFocus.current = true;
       setEdit(null);
     }
-    onSave(pendingEdit);
+    const message = onSave(pendingEdit);
+    setStatusMessage(message ?? "");
   }
 
   const selectionStart = selection.kind === "cell" ? selection.cell : selection.anchor;
@@ -84,7 +85,7 @@ export function useWorksheet({
   }
 
   function selectCell(rowIndex: number, columnIndex: number) {
-    setPasteMessage("");
+    setStatusMessage("");
     setSelectionState(createSelectionState({ kind: "cell", cell: { rowIndex, columnIndex } }));
   }
 
@@ -188,7 +189,7 @@ export function useWorksheet({
 
   function fill(direction: FillDirection) {
     if (!editable || edit) return;
-    setPasteMessage("");
+    setStatusMessage("");
     onFill(selectionBounds, direction);
     focusWorksheet();
   }
@@ -216,7 +217,7 @@ export function useWorksheet({
     return {
       payload,
       markWritten() {
-        setPasteMessage("");
+        setStatusMessage("");
         setClipboardRange(payload.kind === "cut"
           ? { kind: "cut", bounds: selectionBounds, cutId: payload.cutId }
           : { kind: "copy", bounds: selectionBounds });
@@ -229,7 +230,7 @@ export function useWorksheet({
     const { block } = payload;
     const { rowIndex, columnIndex } = activeCell;
     if (!canPasteCells(sheet, rowIndex, columnIndex, block)) {
-      setPasteMessage("The clipboard cells do not fit at this location.");
+      setStatusMessage("The clipboard cells do not fit at this location.");
       return;
     }
 
@@ -238,7 +239,7 @@ export function useWorksheet({
       columnIndex: columnIndex + block[0].length - 1,
     };
 
-    setPasteMessage("");
+    setStatusMessage("");
     if (payload.kind === "cut" && clipboardRange?.kind === "cut" && payload.cutId === clipboardRange.cutId) {
       onWriteCells(rowIndex, columnIndex, block, {
         rowIndex: clipboardRange.bounds.firstRow,
@@ -264,7 +265,7 @@ export function useWorksheet({
   return {
     state: {
       sheet, editable, selection, activeCell, activeContents, selectionBounds, edit,
-      clipboardRange, pasteMessage, saveEnabled,
+      clipboardRange, statusMessage, saveEnabled,
     },
     actions: {
       selectCell, selectArea, selectRow, selectColumn, selectAll, moveSelection, extendSelection,
@@ -272,7 +273,7 @@ export function useWorksheet({
       fillDown: () => fill("down"),
       fillRight: () => fill("right"),
       prepareClipboardWrite, clearClipboard, pasteBlock,
-      focusWorksheet, reportClipboardMessage: setPasteMessage,
+      focusWorksheet, reportClipboardMessage: setStatusMessage,
     },
     focusSelectedCell,
     finishEditOnBlur,

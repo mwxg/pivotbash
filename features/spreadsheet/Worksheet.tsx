@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { FormulaBar } from "./FormulaBar";
 import { parseRange } from "./ranges";
-import { StatusBar } from "./StatusBar";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
 import { useWorksheetContext } from "./WorksheetContext";
@@ -294,7 +293,6 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
           </tbody>
         </table>
       </div>
-      {editable && <StatusBar />}
     </>
   );
 }

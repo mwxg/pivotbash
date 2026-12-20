@@ -71,7 +71,7 @@ export default function AccountMenu({
               {pending ? "Logging out…" : "Log out"}
             </button>
             {error && !pending && (
-              <p role="alert" className="px-3 py-2 text-unsolved">{error}</p>
+              <p role="alert" className="px-3 py-2 text-danger">{error}</p>
             )}
           </form>
         </div>

@@ -45,7 +45,7 @@ export function FormulaBar({ inputRef, cellEditorRef, onKeyDown }: FormulaBarPro
         type="button"
         aria-label="Cancel edit"
         title="Cancel edit (Esc)"
-        className={`${buttonClass} text-unsolved`}
+        className={`${buttonClass} text-danger`}
         disabled={!edit}
         onMouseDown={event => event.preventDefault()}
         onClick={() => actions.finishEdit(false, true)}

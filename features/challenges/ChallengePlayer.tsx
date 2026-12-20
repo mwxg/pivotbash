@@ -32,7 +32,6 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
   const [workbook, setWorkbook] = useState(challenge.startingWorkbook);
   const [finishTime, setFinishTime] = useState<number | null>(null);
   const [resultsVisible, setResultsVisible] = useState(false);
-  const [unsolvedFlash, setUnsolvedFlash] = useState(0);
   const startedAt = useRef(0);
 
   useEffect(() => {
@@ -43,17 +42,15 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
     const result = submitChallenge(current, challenge.answerWorkbook, startedAt.current, pending, challenge.validation);
     setWorkbook(result.workbook);
     if (result.finishTime !== null) {
-      setUnsolvedFlash(0);
       setFinishTime(result.finishTime);
       setResultsVisible(true);
       return;
     }
-    setUnsolvedFlash((current) => current + 1);
+    return "Unable to submit because challenge is unsolved.";
   }
 
   function restart() {
     setWorkbook(challenge.startingWorkbook);
-    setUnsolvedFlash(0);
     setFinishTime(null);
     setResultsVisible(false);
     setAttempt((current) => current + 1);
@@ -106,19 +103,6 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
         onSave={checkAnswer}
         autoFocus
       />
-      <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center p-4">
-        <div role="status" className="col-start-1 row-start-1">
-          {unsolvedFlash > 0 && (
-            <strong
-              key={unsolvedFlash}
-              className="animate-unsolved bg-transparent px-6 py-3 text-5xl text-unsolved"
-              onAnimationEnd={() => setUnsolvedFlash(0)}
-            >
-              Unsolved
-            </strong>
-          )}
-        </div>
-      </div>
       {resultsVisible && finalTime !== null && (
         <OverlayCard
           header="Challenge complete"

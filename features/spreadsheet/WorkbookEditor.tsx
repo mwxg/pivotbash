@@ -1,4 +1,5 @@
 import { fillCells } from "./fill";
+import { StatusBar } from "./StatusBar";
 import { Ribbon } from "./ribbon/Ribbon";
 import { Worksheet } from "./Worksheet";
 import { WorksheetContext } from "./WorksheetContext";
@@ -9,7 +10,7 @@ type WorkbookEditorProps = {
   workbook: Workbook;
   validationRanges?: string[];
   onWorkbookChange: (workbook: Workbook) => void;
-  onSave?: (workbook: Workbook, pending: PendingEdit | null) => void;
+  onSave?: (workbook: Workbook, pending: PendingEdit | null) => string | undefined;
   autoFocus?: boolean;
   showRibbon?: boolean;
 };
@@ -43,6 +44,7 @@ function WorksheetEditor({
     <WorksheetContext.Provider value={controller}>
       {showRibbon && workbook.editable && <Ribbon />}
       <Worksheet validationRanges={validationRanges} showFormulaBar={showRibbon} />
+      {workbook.editable && <StatusBar />}
     </WorksheetContext.Provider>
   );
 }

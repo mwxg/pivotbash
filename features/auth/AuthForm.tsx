@@ -40,7 +40,7 @@ export function UsernameForm() {
         Use 3–20 letters, numbers or underscores. Letters are saved in lowercase.
       </p>
       {state.error && !pending && (
-        <p role="alert" className="text-sm text-unsolved">{state.error}</p>
+        <p role="alert" className="text-sm text-danger">{state.error}</p>
       )}
       <button disabled={pending} className={submitStyle}>
         {pending ? "Saving…" : "Create Profile"}
@@ -84,7 +84,7 @@ export default function AuthForm({
         {title}
       </h1>
       {invalidConfirmation && (
-        <p role="alert" className="mb-5 text-sm text-unsolved">
+        <p role="alert" className="mb-5 text-sm text-danger">
           This confirmation link is invalid or expired. Try your latest link
           or sign in if you already confirmed your email.
         </p>
@@ -140,7 +140,7 @@ export default function AuthForm({
             </Link>
         )}
         {state.error && !pending && (
-          <p role="alert" className="text-unsolved">
+          <p role="alert" className="text-danger">
             {state.error}
           </p>
         )}

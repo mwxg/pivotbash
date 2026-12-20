@@ -25,7 +25,7 @@ export function ForgotPasswordForm({ expired }: { expired: boolean }) {
       ) : (
         <form action={action} aria-busy={pending} className="space-y-5">
           {expired && (
-            <p role="alert" className="text-unsolved">
+            <p role="alert" className="text-danger">
               This link is invalid or expired. Request a new link below.
             </p>
           )}
@@ -44,7 +44,7 @@ export function ForgotPasswordForm({ expired }: { expired: boolean }) {
             />
           </label>
           {state.error && !pending && (
-            <p role="alert" className="text-unsolved">{state.error}</p>
+            <p role="alert" className="text-danger">{state.error}</p>
           )}
           <button className={submitStyle} disabled={pending}>
             {pending ? "Sending…" : "Send Reset Link"}
@@ -81,7 +81,7 @@ export function ResetPasswordForm() {
           />
         </label>
       ))}
-      {error && !pending && <p role="alert" className="text-unsolved">{error}</p>}
+      {error && !pending && <p role="alert" className="text-danger">{error}</p>}
       <button className={submitStyle} disabled={pending}>
         {pending ? "Saving…" : "Reset Password"}
       </button>
