@@ -83,31 +83,35 @@ export function Worksheet() {
     startEdit(rowIndex, columnIndex);
   }
 
-  function handleEditorKeyDown(event: KeyboardEvent<HTMLTableElement>, { rowIndex, columnIndex }: CellPosition) {
-    const direction = arrowDirections.get(event.key);
-    if (direction) {
-      if (edit?.mode === "edit") return;
+  function handleEditorKeyDown(event: KeyboardEvent<HTMLTableElement>) {
+    if (!edit || event.ctrlKey || event.metaKey || event.altKey) return;
+    const { rowIndex, columnIndex, mode } = edit;
+    if (event.key === "F2" && !event.shiftKey) {
       event.preventDefault();
-      if (event.shiftKey) extendSelection(direction);
-      else moveSelection(rowIndex, columnIndex, direction);
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      const moved = moveSelection(rowIndex, columnIndex, event.shiftKey ? up : down);
-      if (!moved) finishEdit(true, true);
-    } else if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      if (moveSelection(rowIndex, columnIndex, event.shiftKey ? left : right)) {
-        event.preventDefault();
-      }
-    } else if (event.key === "Escape") {
+      startEdit(rowIndex, columnIndex);
+      return;
+    }
+    if (event.key === "Escape") {
       event.preventDefault();
       finishEdit(false, true);
+      return;
     }
+
+    let direction: CellPosition | undefined;
+    if (event.key === "Enter") direction = event.shiftKey ? up : down;
+    else if (event.key === "Tab") direction = event.shiftKey ? left : right;
+    else if (mode === "enter" && !event.shiftKey) direction = arrowDirections.get(event.key);
+    if (!direction) return;
+
+    // Commit in place when the requested move would leave the worksheet.
+    event.preventDefault();
+    if (!moveSelection(rowIndex, columnIndex, direction)) finishEdit(true, true);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTableElement>) {
     if (event.nativeEvent.isComposing) return;
     if (edit && event.target instanceof HTMLInputElement) {
-      handleEditorKeyDown(event, edit);
+      handleEditorKeyDown(event);
       return;
     }
 

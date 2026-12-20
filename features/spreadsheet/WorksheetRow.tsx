@@ -131,7 +131,12 @@ export const WorksheetRow = memo(function WorksheetRow({
                 />
               )}
               <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
-                {isEditing ? draft : displayValue}
+                {isEditing ? (
+                  <span className="grid">
+                    <span className="col-start-1 row-start-1">{displayValue}</span>
+                    <span className="col-start-1 row-start-1 pr-1">{draft}</span>
+                  </span>
+                ) : displayValue}
               </span>
               {isEditing ? (
                 <input
@@ -140,7 +145,7 @@ export const WorksheetRow = memo(function WorksheetRow({
                   aria-label={`Edit ${address}`}
                   value={draft}
                   onChange={onDraftChange}
-                  className={alignedCellClass}
+                  className={`${cellClass} w-full text-left`}
                 />
               ) : (
                 <button

@@ -98,6 +98,12 @@ export function useWorksheet({
 
   function startEdit(rowIndex: number, columnIndex: number, replacement?: string) {
     if (!editable) return;
+    if (edit) {
+      if (edit.mode === "enter" && replacement === undefined) {
+        setEdit({ ...edit, mode: "edit" });
+      }
+      return;
+    }
     selectCell(rowIndex, columnIndex);
     const cell = sheet.cells[rowIndex][columnIndex];
     setEdit({
