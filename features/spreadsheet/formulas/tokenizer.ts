@@ -10,6 +10,8 @@ export function tokenizeFormula(source: string): FormulaToken[] {
   const tokens: FormulaToken[] = [];
   const number = /(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/y;
   const address = /[$a-zA-Z][$a-zA-Z0-9]*/y;
+  // A name like LOG10 is a reference unless it introduces a call.
+  const functionName = /[a-zA-Z_][a-zA-Z0-9_.]*(?=\s*\()/y;
   let start = 1;
   while (start < source.length) {
     const symbol = source[start];
@@ -25,7 +27,8 @@ export function tokenizeFormula(source: string): FormulaToken[] {
       continue;
     }
     if (symbol === "+" || symbol === "-" || symbol === "*" || symbol === "/" ||
-        symbol === "^" || symbol === "%" || symbol === "(" || symbol === ")") {
+        symbol === "^" || symbol === "%" || symbol === "(" || symbol === ")" ||
+        symbol === ":" || symbol === ",") {
       tokens.push({ type: "symbol", symbol, start, end: start + 1 });
       start++;
       continue;
@@ -38,6 +41,14 @@ export function tokenizeFormula(source: string): FormulaToken[] {
       if (!Number.isFinite(value)) throw new FormulaSyntaxError("Number out of range", start);
       tokens.push({ type: "number", value, start, end: number.lastIndex });
       start = number.lastIndex;
+      continue;
+    }
+
+    functionName.lastIndex = start;
+    const identifier = functionName.exec(source);
+    if (identifier) {
+      tokens.push({ type: "identifier", name: identifier[0].toUpperCase(), start, end: functionName.lastIndex });
+      start = functionName.lastIndex;
       continue;
     }
 

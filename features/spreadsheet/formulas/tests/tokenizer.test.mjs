@@ -20,6 +20,30 @@ test("decimal and scientific literals are distinct from E-column references", ()
   assert.equal(tokens.at(-1).reference.columnIndex, 4);
 });
 
+test("function and separator offsets exclude whitespace and preserve independent locks", () => {
+  assert.deepEqual(tokenizeFormula("=sum ($a1:b$2,5)"), [
+    { type: "identifier", name: "SUM", start: 1, end: 4 },
+    { type: "symbol", symbol: "(", start: 5, end: 6 },
+    { type: "reference", start: 6, end: 9, reference: {
+      columnIndex: 0, rowIndex: 0, absoluteColumn: true, absoluteRow: false,
+    } },
+    { type: "symbol", symbol: ":", start: 9, end: 10 },
+    { type: "reference", start: 10, end: 13, reference: {
+      columnIndex: 1, rowIndex: 1, absoluteColumn: false, absoluteRow: true,
+    } },
+    { type: "symbol", symbol: ",", start: 13, end: 14 },
+    { type: "number", value: 5, start: 14, end: 15 },
+    { type: "symbol", symbol: ")", start: 15, end: 16 },
+  ]);
+});
+
+test("call context distinguishes identifiers from addresses without a function registry", () => {
+  const tokens = tokenizeFormula("=log10(log10)+stdev.s(a1)+unknown_fn()");
+  assert.equal(tokens[2].type, "reference");
+  assert.deepEqual(tokens.filter(t => t.type === "identifier").map(t => t.name),
+    ["LOG10", "STDEV.S", "UNKNOWN_FN"]);
+});
+
 test("invalid tokens report their zero-based source position", () => {
   for (const [input, position] of [["1", 0], ["=A0", 1], ["=1 + $$B2", 5], ["=1&2", 2], ["=1e999", 1]]) {
     assert.throws(() => tokenizeFormula(input),

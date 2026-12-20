@@ -20,6 +20,7 @@ export function parseTokens(tokens: FormulaToken[], sourceLength: number): Formu
     if (token.type === "number") return { type: "number", value: token.value };
     if (token.type === "error") return { type: "error", code: token.code };
     if (token.type === "reference") return { type: "reference", reference: token.reference };
+    if (token.type === "identifier") throw new FormulaSyntaxError("Unsupported function call", token.start);
 
     if (token.symbol === "+" || token.symbol === "-") {
       return { type: "unary", operator: token.symbol, operand: operand(depth + 1) };
@@ -39,7 +40,8 @@ export function parseTokens(tokens: FormulaToken[], sourceLength: number): Formu
     let left = operand(depth);
     while (index < tokens.length) {
       const token = tokens[index];
-      if (token.type !== "symbol" || token.symbol === ")" || token.symbol === "(") break;
+      if (token.type !== "symbol" || token.symbol === ")" || token.symbol === "(" ||
+          token.symbol === ":" || token.symbol === ",") break;
       const operator = token.symbol;
       if (operator === "%") {
         index++;

@@ -6,7 +6,8 @@ export type FormulaToken = { start: number; end: number } & (
   | { type: "error"; code: FormulaErrorCode }
   | { type: "number"; value: number }
   | { type: "reference"; reference: CellReference }
-  | { type: "symbol"; symbol: BinaryOperator | "%" | "(" | ")" }
+  | { type: "identifier"; name: string }
+  | { type: "symbol"; symbol: BinaryOperator | "%" | "(" | ")" | ":" | "," }
 );
 
 export type FormulaNode =

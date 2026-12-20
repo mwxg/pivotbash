@@ -18,8 +18,16 @@ test("normalizing a second time leaves the result unchanged", () => {
   assert.equal(normalizeFormula(result), result);
 });
 
+test("normalizes nested calls and locked endpoints without reformatting arguments", () => {
+  assert.equal(normalizeFormula("=sum(a1:b2)"), "=SUM(A1:B2)");
+  const source = "=  Average( sum ($a1 : b$2, 1.20e-03),\tlog10(c3) )";
+  const expected = "=  AVERAGE( SUM ($A1 : B$2, 1.20e-03),\tLOG10(C3) )";
+  assert.equal(normalizeFormula(source), expected);
+  assert.equal(normalizeFormula(expected), expected);
+});
+
 test("leaves plain text and untokenizable formulas intact", () => {
-  for (const source of ["", "a1", "=a1+b0", '=a1+"b2"', "=sum(a1:b2)"]) {
+  for (const source of ["", "a1", "=a1+b0", '=a1+"b2"', "=sum(a1:b0)"]) {
     assert.equal(normalizeFormula(source), source);
   }
 });

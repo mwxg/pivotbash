@@ -3,11 +3,11 @@ import type { CellReference } from "./references";
 import { tokenizeFormula } from "./tokenizer.ts";
 import { FormulaSyntaxError } from "./types.ts";
 
-// preserve the original spelling of everything between reference tokens
+// Preserve the original spelling between replaced tokens.
 export function rewriteReferences(
   source: string,
   rewrite: (reference: CellReference) => string | undefined,
-  options?: { requireValidFormula: boolean },
+  options?: { requireValidFormula?: boolean; normalizeIdentifiers?: boolean },
 ): string {
   if (!source.startsWith("=")) return source;
 
@@ -24,8 +24,9 @@ export function rewriteReferences(
   let result = "";
   let cursor = 0;
   for (const token of tokens) {
-    if (token.type !== "reference") continue;
-    const replacement = rewrite(token.reference);
+    let replacement;
+    if (token.type === "reference") replacement = rewrite(token.reference);
+    else if (token.type === "identifier" && options?.normalizeIdentifiers) replacement = token.name;
     if (replacement === undefined) continue;
     result += source.slice(cursor, token.start) + replacement;
     cursor = token.end;
