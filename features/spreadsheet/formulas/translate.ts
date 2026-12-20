@@ -1,4 +1,4 @@
-import type { CellPosition } from "../cell";
+import type { Cell, CellPosition } from "../cell";
 import { formatReference, translateReference, type SheetBounds } from "./references.ts";
 import { rewriteReferences } from "./rewrite.ts";
 
@@ -16,4 +16,18 @@ export function translateFormula(
     const translated = translateReference(reference, rowOffset, columnOffset, bounds);
     return "code" in translated ? translated.code : formatReference(translated);
   }, { requireValidFormula: true });
+}
+
+export function translateCopiedCells(
+  block: Cell[][],
+  source: CellPosition,
+  destination: CellPosition,
+  bounds: SheetBounds,
+): Cell[][] {
+  // Every cell in a rectangle moves by the same offset as its top-left corner.
+  return block.map(row => row.map(cell => {
+    if (cell.formula === null) return cell;
+    const formula = translateFormula(cell.formula, source, destination, bounds);
+    return formula === cell.formula ? cell : { ...cell, formula, value: null };
+  }));
 }

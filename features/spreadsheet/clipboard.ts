@@ -1,6 +1,7 @@
 import { isFormulaError } from "./formulas/errors.ts";
+import { translateCopiedCells } from "./formulas/translate.ts";
 import type { CellBounds } from "./ranges";
-import { cellFromInput, displayCellValue, type Cell, type CellPosition } from "./workbook.ts";
+import { cellFromInput, displayCellValue, type Cell, type CellPosition, type Sheet } from "./workbook.ts";
 
 const cellFormat = "application/x-pivotbash-cells+json";
 
@@ -15,6 +16,14 @@ export function createClipboardPayload(kind: CellClipboard["kind"], block: Cell[
   return kind === "cut"
     ? { kind, block, source, cutId: crypto.randomUUID() }
     : { kind, block, source };
+}
+
+export function preparePasteBlock(payload: CellClipboard, destination: CellPosition, sheet: Sheet): Cell[][] {
+  if (payload.kind !== "copy" || !payload.source) return payload.block;
+  return translateCopiedCells(payload.block, payload.source, destination, {
+    rowCount: sheet.cells.length,
+    columnCount: sheet.cells[0]?.length ?? 0,
+  });
 }
 
 function readSource(data: unknown, height: number, width: number): CellPosition | undefined {

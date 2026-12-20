@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { createClipboardPayload, type CellClipboard } from "./clipboard";
+import { createClipboardPayload, preparePasteBlock, type CellClipboard } from "./clipboard";
 import { cellBounds, type CellBounds } from "./ranges";
 import { canPasteCells, displayCellValue, editCell, type Cell, type CellPosition, type PendingEdit, type Sheet } from "./workbook";
 
@@ -233,7 +233,7 @@ export function useWorksheet({
       });
       clearClipboard();
     } else {
-      onWriteCells(rowIndex, columnIndex, block);
+      onWriteCells(rowIndex, columnIndex, preparePasteBlock(payload, activeCell, sheet));
       if (clipboardRange?.kind === "copy") {
         const { firstRow, lastRow, firstColumn, lastColumn } = clipboardRange.bounds;
         if (
