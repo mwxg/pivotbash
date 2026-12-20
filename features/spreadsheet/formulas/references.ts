@@ -32,11 +32,13 @@ export function formatReference(reference: CellReference): string {
     (absoluteRow ? "$" : "") + (rowIndex + 1);
 }
 
+export type SheetBounds = { rowCount: number; columnCount: number };
+
 export function translateReference(
   reference: CellReference,
   rowOffset: number,
   columnOffset: number,
-  bounds?: { rowCount: number; columnCount: number },
+  bounds?: SheetBounds,
 ): CellReference | FormulaError {
   const rowIndex = reference.rowIndex + (reference.absoluteRow ? 0 : rowOffset);
   const columnIndex = reference.columnIndex + (reference.absoluteColumn ? 0 : columnOffset);

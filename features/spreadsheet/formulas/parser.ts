@@ -1,19 +1,21 @@
 import { tokenizeFormula } from "./tokenizer.ts";
-import { FormulaSyntaxError, type BinaryOperator, type FormulaNode } from "./types.ts";
+import { FormulaSyntaxError, type BinaryOperator, type FormulaNode, type FormulaToken } from "./types.ts";
 
 const precedence: Record<BinaryOperator, number> = {
   "+": 1, "-": 1, "*": 2, "/": 2, "^": 3,
 };
 
-// excel applies signs before percent, then powers
-// equal priorities group left to right
 export function parseFormula(source: string): FormulaNode {
-  const tokens = tokenizeFormula(source);
+  return parseTokens(tokenizeFormula(source), source.length);
+}
+
+// Excel applies signs before percent, then powers. Equal priorities group left to right.
+export function parseTokens(tokens: FormulaToken[], sourceLength: number): FormulaNode {
   let index = 0;
 
   function operand(depth: number): FormulaNode {
     const token = tokens[index++];
-    if (!token) throw new FormulaSyntaxError("Expected an operand", source.length);
+    if (!token) throw new FormulaSyntaxError("Expected an operand", sourceLength);
     if (depth > 256) throw new FormulaSyntaxError("Formula nested too deeply", token.start);
     if (token.type === "number") return { type: "number", value: token.value };
     if (token.type === "error") return { type: "error", code: token.code };
@@ -26,7 +28,7 @@ export function parseFormula(source: string): FormulaNode {
       const node = expression(1, depth + 1);
       const close = tokens[index++];
       if (close?.type !== "symbol" || close.symbol !== ")") {
-        throw new FormulaSyntaxError("Expected ')'", close?.start ?? source.length);
+        throw new FormulaSyntaxError("Expected ')'", close?.start ?? sourceLength);
       }
       return node;
     }
