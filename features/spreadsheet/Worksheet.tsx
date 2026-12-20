@@ -5,7 +5,7 @@ import { WorksheetRow, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
 import { useWorksheetContext } from "./WorksheetContext";
 import { useMouseSelection } from "./useMouseSelection";
-import { columnLabel, displayCellValue, type CellPosition } from "./workbook";
+import { columnLabel, type CellPosition } from "./workbook";
 
 const up = { rowIndex: -1, columnIndex: 0 };
 const down = { rowIndex: 1, columnIndex: 0 };
@@ -80,13 +80,13 @@ export function Worksheet() {
     if (!cell) return;
 
     const { rowIndex, columnIndex } = cell.position;
-    const target = sheet.cells[rowIndex][columnIndex];
-    startEdit(rowIndex, columnIndex, target.formula ?? displayCellValue(target));
+    startEdit(rowIndex, columnIndex);
   }
 
   function handleEditorKeyDown(event: KeyboardEvent<HTMLTableElement>, { rowIndex, columnIndex }: CellPosition) {
     const direction = arrowDirections.get(event.key);
     if (direction) {
+      if (edit?.mode === "edit") return;
       event.preventDefault();
       if (event.shiftKey) extendSelection(direction);
       else moveSelection(rowIndex, columnIndex, direction);
@@ -157,7 +157,10 @@ export function Worksheet() {
 
     if (!editable) return;
 
-    if (event.key === "Delete") {
+    if (event.key === "F2" && !event.shiftKey) {
+      event.preventDefault();
+      startEdit(rowIndex, columnIndex);
+    } else if (event.key === "Delete") {
       event.preventDefault();
       actions.clearContents();
     } else if (event.key === "Backspace" || Array.from(event.key).length === 1) {

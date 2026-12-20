@@ -1,12 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 import type { CellClipboard } from "./clipboard";
-import { canPasteCells, editCell, type Cell, type CellPosition, type Sheet } from "./workbook";
+import { canPasteCells, displayCellValue, editCell, type Cell, type CellPosition, type Sheet } from "./workbook";
 
 type CellSelection =
   | { kind: "cell"; cell: CellPosition }
   | { kind: "range"; anchor: CellPosition; extent: CellPosition };
 type SelectionState = { selection: CellSelection; activeCell: CellPosition };
-type CellEdit = CellPosition & { draft: string };
+type CellEdit = CellPosition & { draft: string; mode: "enter" | "edit" };
 type CellBounds = { firstRow: number; lastRow: number; firstColumn: number; lastColumn: number };
 type ClipboardRange =
   | { kind: "copy"; bounds: CellBounds }
@@ -96,10 +96,16 @@ export function useWorksheet({
     setSelectionState(createSelectionState(selection, focusedCell));
   }
 
-  function startEdit(rowIndex: number, columnIndex: number, draft: string) {
+  function startEdit(rowIndex: number, columnIndex: number, replacement?: string) {
     if (!editable) return;
     selectCell(rowIndex, columnIndex);
-    setEdit({ rowIndex, columnIndex, draft });
+    const cell = sheet.cells[rowIndex][columnIndex];
+    setEdit({
+      rowIndex,
+      columnIndex,
+      mode: replacement === undefined ? "edit" : "enter",
+      draft: replacement ?? cell.formula ?? displayCellValue(cell),
+    });
   }
 
   function finishEdit(commit: boolean, returnFocus: boolean) {
