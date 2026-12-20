@@ -38,6 +38,41 @@ test("direct and indirect cycles propagate to dependents and spare unrelated cel
     [[error, error, error, error, error, 8, 4]]);
 });
 
+test("function arguments and reversed range interiors detect self-references", () => {
+  const cycle = formulaError("#CIRC!");
+  assert.deepEqual(calculate(
+    [0, 1, 2],
+    [2, "=AVERAGE(1,SUM($C$3:A1))", 3],
+    [4, 5, 6],
+  ), [[0, 1, 2], [2, cycle, 3], [4, 5, 6]]);
+  assert.deepEqual(calculate(["=SUM(A1:B1)", 1, "=SUM(1,-C1*2)"]), [[cycle, 1, cycle]]);
+});
+
+test("indirect range cycles reach dependents and clear after the interior cell changes", () => {
+  const cycle = formulaError("#CIRC!");
+  const cyclic = recalculateWorkbook({ editable: true, sheets: [
+    sheet(["=SUM(B1:D1)", 2, "=A1", 3, "=A1+1", "=B1+D1"]),
+  ] });
+  const row = cyclic.sheets[0].cells[0];
+  assert.deepEqual(row.map(cell => cell.value), [cycle, 2, cycle, 3, cycle, 5]);
+  const fixed = recalculateWorkbook({ editable: true, sheets: [
+    { cells: [row.map((cell, i) => i === 2 ? createCell(4) : cell)] },
+  ] });
+  const unknown = formulaError("#NAME?");
+  assert.deepEqual(fixed.sheets[0].cells[0].map(cell => cell.value), [unknown, 2, 4, 3, unknown, 5]);
+  assert.equal(recalculateWorkbook(fixed), fixed);
+});
+
+test("repeated and overlapping ranges release all dependencies", () => {
+  assert.deepEqual(calculate(["=SUM(B1:C1,C1:D1,B1:C1,C1)", "=C1+1", "=D1+1", "=2+2"]),
+    [[formulaError("#NAME?"), 6, 5, 4]]);
+});
+
+test("invalid ranges add no partial dependencies and leave other arguments active", () => {
+  assert.deepEqual(calculate(["=SUM(A1:A999999999)", "=SUM(B1,Z1:Z9)", "=2*3"]),
+    [[formulaError("#NAME?"), formulaError("#CIRC!"), 6]]);
+});
+
 test("breaking a cycle clears cached errors on the next pass", () => {
   const cyclic = recalculateWorkbook({ editable: true, sheets: [sheet(["=B1", "=A1", "=A1+2"])] });
   const [a, , c] = cyclic.sheets[0].cells[0];

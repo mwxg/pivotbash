@@ -1,8 +1,9 @@
-import { sameCellValue, type Cell, type CellValue } from "../cell.ts";
+import { sameCellValue, type Cell, type CellPosition, type CellValue } from "../cell.ts";
 import type { Sheet, Workbook } from "../workbook";
-import { formulaError } from "./errors.ts";
+import { formulaError, isFormulaError } from "./errors.ts";
 import { evaluateFormula } from "./evaluator.ts";
 import { parseFormula } from "./parser.ts";
+import { resolveRange } from "./range.ts";
 import { FormulaSyntaxError, type FormulaNode } from "./types.ts";
 
 type Calculation = {
@@ -30,9 +31,16 @@ function recalculateSheet(sheet: Sheet): Sheet {
     return calculation;
   }));
 
-  // count each reference once per occurrence
-  // the matching dependent entry
-  // releases it when the referenced formula finishes
+  const bounds = { rowCount: positions.length, columnCount: positions[0]?.length ?? 0 };
+
+  function registerDependency(calculation: Calculation, { rowIndex, columnIndex }: CellPosition) {
+    const dependency = positions[rowIndex]?.[columnIndex];
+    if (!dependency) return;
+    // Each occurrence, including overlaps, gets a matching release when the dependency finishes.
+    dependency.dependents.push(calculation);
+    calculation.remaining++;
+  }
+
   const ready: Calculation[] = [];
   for (const calculation of calculations) {
     const nodes = calculation.expression ? [calculation.expression] : [];
@@ -40,13 +48,15 @@ function recalculateSheet(sheet: Sheet): Sheet {
       const node = nodes.pop()!;
       if (node.type === "binary") nodes.push(node.left, node.right);
       if (node.type === "unary") nodes.push(node.operand);
-      if (node.type === "reference") {
-        const { rowIndex, columnIndex } = node.reference;
-        const dependency = positions[rowIndex]?.[columnIndex];
-        if (dependency) {
-          dependency.dependents.push(calculation);
-          calculation.remaining++;
-        }
+      if (node.type === "reference") registerDependency(calculation, node.reference);
+      if (node.type === "function") {
+        for (const argument of node.arguments) nodes.push(argument);
+      }
+      if (node.type === "range") {
+        const range = resolveRange(node, bounds);
+        // Invalid rectangles have no dependencies. Evaluation determines the displayed error.
+        if (isFormulaError(range)) continue;
+        for (const position of range) registerDependency(calculation, position);
       }
     }
     if (calculation.remaining === 0) ready.push(calculation);
