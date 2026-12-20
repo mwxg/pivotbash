@@ -3,6 +3,10 @@ const errorCodes = ["#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#
 export type FormulaErrorCode = typeof errorCodes[number];
 export type FormulaError = { kind: "error"; code: FormulaErrorCode };
 
+export function matchErrorCode(source: string, start: number): FormulaErrorCode | undefined {
+  return errorCodes.find(code => source.slice(start, start + code.length).toUpperCase() === code);
+}
+
 export function formulaError(code: FormulaErrorCode): FormulaError {
   return { kind: "error", code };
 }

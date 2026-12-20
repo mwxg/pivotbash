@@ -16,6 +16,7 @@ export function parseFormula(source: string): FormulaNode {
     if (!token) throw new FormulaSyntaxError("Expected an operand", source.length);
     if (depth > 256) throw new FormulaSyntaxError("Formula nested too deeply", token.start);
     if (token.type === "number") return { type: "number", value: token.value };
+    if (token.type === "error") return { type: "error", code: token.code };
     if (token.type === "reference") return { type: "reference", reference: token.reference };
 
     if (token.symbol === "+" || token.symbol === "-") {

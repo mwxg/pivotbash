@@ -51,6 +51,7 @@ export function evaluateFormula(expression: FormulaNode, resolveReference: Refer
     pending.push(node);
     node = node.type === "binary" ? node.left : node.operand;
   }
+  if (node.type === "error") return formulaError(node.code);
   let result = node.type === "number" ? finite(node.value) : numeric(evaluateFormula(node, resolveReference));
   while (pending.length) {
     if (typeof result !== "number") return result;

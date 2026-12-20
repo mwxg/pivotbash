@@ -1,3 +1,4 @@
+import { matchErrorCode } from "./errors.ts";
 import { parseReference } from "./references.ts";
 import { FormulaSyntaxError, type FormulaToken } from "./types.ts";
 
@@ -14,6 +15,13 @@ export function tokenizeFormula(source: string): FormulaToken[] {
     const symbol = source[start];
     if (/\s/.test(symbol)) {
       start++;
+      continue;
+    }
+    if (symbol === "#") {
+      const code = matchErrorCode(source, start);
+      if (!code) throw new FormulaSyntaxError("Unknown error literal", start);
+      tokens.push({ type: "error", code, start, end: start + code.length });
+      start += code.length;
       continue;
     }
     if (symbol === "+" || symbol === "-" || symbol === "*" || symbol === "/" ||

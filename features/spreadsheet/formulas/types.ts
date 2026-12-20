@@ -1,13 +1,16 @@
+import type { FormulaErrorCode } from "./errors";
 import type { CellReference } from "./references";
 
 export type BinaryOperator = "+" | "-" | "*" | "/" | "^";
 export type FormulaToken = { start: number; end: number } & (
+  | { type: "error"; code: FormulaErrorCode }
   | { type: "number"; value: number }
   | { type: "reference"; reference: CellReference }
   | { type: "symbol"; symbol: BinaryOperator | "%" | "(" | ")" }
 );
 
 export type FormulaNode =
+  | { type: "error"; code: FormulaErrorCode }
   | { type: "number"; value: number }
   | { type: "reference"; reference: CellReference }
   | { type: "unary"; operator: "+" | "-" | "%"; operand: FormulaNode }
