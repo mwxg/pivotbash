@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useEffectEvent, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { StatusBar } from "./StatusBar";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
 import { useWorksheetContext } from "./WorksheetContext";
@@ -22,7 +23,7 @@ export function Worksheet() {
   const controller = useWorksheetContext();
   const handleSelection = useMouseSelection(controller);
   const { state, actions, focusSelectedCell, finishEditOnBlur } = controller;
-  const { sheet, editable, activeCell, edit, clipboardRange, pasteMessage, saveEnabled } = state;
+  const { sheet, editable, activeCell, edit, clipboardRange, saveEnabled } = state;
   const { firstRow, lastRow, firstColumn, lastColumn } = state.selectionBounds;
   const { startEdit, finishEdit, moveSelection, extendSelection, updateDraft } = actions;
   const columns = sheet.cells[0] ?? [];
@@ -267,11 +268,7 @@ export function Worksheet() {
           </tbody>
         </table>
       </div>
-      {editable && (
-        <p role="status" className="min-h-7 shrink-0 border-t border-divider bg-panel px-2 py-1 text-sm text-muted">
-          {pasteMessage}
-        </p>
-      )}
+      {editable && <StatusBar />}
     </>
   );
 }
