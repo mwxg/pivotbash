@@ -1,4 +1,5 @@
 import { sum } from "./math.ts";
+import { average, count, countA, max, min } from "./statistical.ts";
 import type { FormulaFunction } from "./types";
 
 export function createFunctionRegistry(definitions: readonly FormulaFunction[]): ReadonlyMap<string, FormulaFunction> {
@@ -11,4 +12,4 @@ export function createFunctionRegistry(definitions: readonly FormulaFunction[]):
   return registry;
 }
 
-export const spreadsheetFunctions = createFunctionRegistry([sum]);
+export const spreadsheetFunctions = createFunctionRegistry([sum, average, min, max, count, countA]);
