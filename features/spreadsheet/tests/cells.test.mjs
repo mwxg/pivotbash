@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formulaError } from "../errors.ts";
-import { readClipboardCells } from "../../clipboard.ts";
-import { haveSameWorkbookValues } from "../../compare-workbooks.ts";
-import { cellFromInput, createCell, displayCellValue, pasteCells } from "../../workbook.ts";
+import { formulaError } from "../formulas/errors.ts";
+import { readClipboardCells } from "../clipboard.ts";
+import { haveSameWorkbookValues } from "../compare-workbooks.ts";
+import { cellFromInput, createCell, displayCellValue, pasteCells } from "../workbook.ts";
 
 function workbook(cell) {
   return { editable: true, sheets: [{ cells: [[cell, createCell(null)]] }] };

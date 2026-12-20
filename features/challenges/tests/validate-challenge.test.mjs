@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createCell, createSheet, cellFromInput } from "../spreadsheet/workbook.ts";
-import { assertChallengeValidation, validateChallengeAnswer } from "./validate-challenge.ts";
+import { createCell, createSheet, cellFromInput } from "../../spreadsheet/workbook.ts";
+import { assertChallengeValidation, validateChallengeAnswer } from "../validate-challenge.ts";
 
 function book() {
   return { editable: true, sheets: [createSheet(3, 4), createSheet(1, 1)] };

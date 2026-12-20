@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formulaError } from "../errors.ts";
-import { evaluateFormula } from "../evaluator.ts";
-import { resolveArgument } from "../functions/arguments.ts";
-import { parseFormula } from "../parser.ts";
+import { formulaError } from "../../errors.ts";
+import { evaluateFormula } from "../../evaluator.ts";
+import { resolveArgument } from "../../functions/arguments.ts";
+import { parseFormula } from "../../parser.ts";
 
 function argument(source, context) {
   return resolveArgument(parseFormula("=" + source), context, evaluateFormula);

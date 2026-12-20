@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cellFromInput, initializeWorkbook, updateCell } from "../../workbook.ts";
-import { formulaError } from "../errors.ts";
-import { evaluateFormula } from "../evaluator.ts";
-import { parseFormula } from "../parser.ts";
+import { cellFromInput, initializeWorkbook, updateCell } from "../../../workbook.ts";
+import { formulaError } from "../../errors.ts";
+import { evaluateFormula } from "../../evaluator.ts";
+import { parseFormula } from "../../parser.ts";
 
 function evaluate(source, cells = []) {
   return evaluateFormula(parseFormula(source), {

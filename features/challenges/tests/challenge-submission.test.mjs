@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cellFromInput, initializeWorkbook, pasteCells, updateCell } from "../spreadsheet/workbook.ts";
-import { submitChallenge } from "./challenge-submission.ts";
-import { copyAndPaste } from "./data/copy-and-paste.ts";
+import { cellFromInput, initializeWorkbook, pasteCells, updateCell } from "../../spreadsheet/workbook.ts";
+import { submitChallenge } from "../challenge-submission.ts";
+import { copyAndPaste } from "../data/copy-and-paste.ts";
 
 test("Copy and Paste requires both fruit columns and ignores edits outside A1:B5", () => {
   const { startingWorkbook, answerWorkbook, validation } = copyAndPaste;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createCell, createSheet, editCell, resolveAlignment, updateCell } from "../../workbook.ts";
-import { formulaError } from "../errors.ts";
+import { createCell, createSheet, editCell, resolveAlignment, updateCell } from "../workbook.ts";
+import { formulaError } from "../formulas/errors.ts";
 
 test("General resolves from the value type, including zero and false", () => {
   for (const [value, expected] of [

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseRange } from "./ranges.ts";
+import { parseRange } from "../ranges.ts";
 
 test("a single address covers exactly one cell", () => {
   const bounds = { firstRow: 2, lastRow: 2, firstColumn: 1, lastColumn: 1 };

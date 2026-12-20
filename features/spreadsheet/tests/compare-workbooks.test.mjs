@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { haveSameWorkbookValues } from "./compare-workbooks.ts";
-import { createSheet, updateCell } from "./workbook.ts";
+import { haveSameWorkbookValues } from "../compare-workbooks.ts";
+import { createSheet, updateCell } from "../workbook.ts";
 
 function makeWorkbook() {
   const workbook = { sheets: [createSheet(2, 2), createSheet(2, 2)] };

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createClipboardPayload, preparePasteBlock, readClipboardCells, writeClipboardCells } from "./clipboard.ts";
-import { cellBounds } from "./ranges.ts";
-import { cellFromInput, createSheet, pasteCells } from "./workbook.ts";
+import { createClipboardPayload, preparePasteBlock, readClipboardCells, writeClipboardCells } from "../clipboard.ts";
+import { cellBounds } from "../ranges.ts";
+import { cellFromInput, createSheet, pasteCells } from "../workbook.ts";
 
 const format = "application/x-pivotbash-cells+json";
 const block = [["=A1+1", "Apple"], ["42", ""]].map(row => row.map(cellFromInput));

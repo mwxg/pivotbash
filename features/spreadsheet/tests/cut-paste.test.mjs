@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cellFromInput, initializeWorkbook, pasteCells, updateCell } from "../../workbook.ts";
-import { formulaError } from "../errors.ts";
+import { cellFromInput, initializeWorkbook, pasteCells, updateCell } from "../workbook.ts";
+import { formulaError } from "../formulas/errors.ts";
 
 const a1 = { rowIndex: 0, columnIndex: 0 };
 

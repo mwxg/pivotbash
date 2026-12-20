@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fillCells } from "./fill.ts";
-import { parseRange } from "./ranges.ts";
-import { cellFromInput, createCell, createSheet, initializeWorkbook } from "./workbook.ts";
+import { fillCells } from "../fill.ts";
+import { parseRange } from "../ranges.ts";
+import { cellFromInput, createCell, createSheet, initializeWorkbook } from "../workbook.ts";
 
 function book(...rows) {
   const cells = rows.map(row => row.map(cellFromInput));

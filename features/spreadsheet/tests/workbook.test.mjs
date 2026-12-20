@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { haveSameWorkbookValues } from "../../compare-workbooks.ts";
+import { haveSameWorkbookValues } from "../compare-workbooks.ts";
 import {
   cellFromInput, createCell, createSheet, displayCellValue, initializeWorkbook, pasteCells, updateCell,
-} from "../../workbook.ts";
-import { formulaError } from "../errors.ts";
+} from "../workbook.ts";
+import { formulaError } from "../formulas/errors.ts";
 
 function blank() {
   return { editable: true, sheets: [createSheet(2, 4)] };

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formulaError } from "../errors.ts";
-import { evaluateFormula } from "../evaluator.ts";
-import { createFunctionRegistry } from "../functions/registry.ts";
-import { parseFormula } from "../parser.ts";
+import { formulaError } from "../../errors.ts";
+import { evaluateFormula } from "../../evaluator.ts";
+import { createFunctionRegistry } from "../../functions/registry.ts";
+import { parseFormula } from "../../parser.ts";
 
 const first = {
   name: "First",
