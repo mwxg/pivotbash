@@ -116,6 +116,17 @@ export function Worksheet({ validationRanges }: { validationRanges?: string[] })
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTableElement>) {
+    if (editable && event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
+      const key = event.key.toLowerCase();
+      if (key === "d" || key === "r") {
+        // Suppress bookmark/reload even when a draft or composition prevents filling.
+        event.preventDefault();
+        if (edit || event.repeat || event.nativeEvent.isComposing) return;
+        if (key === "d") actions.fillDown();
+        else actions.fillRight();
+        return;
+      }
+    }
     if (event.nativeEvent.isComposing) return;
     if (edit && event.target instanceof HTMLInputElement) {
       handleEditorKeyDown(event);

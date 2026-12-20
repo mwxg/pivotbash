@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { createClipboardPayload, preparePasteBlock, type CellClipboard } from "./clipboard";
+import type { FillDirection } from "./fill";
 import { cellBounds, type CellBounds } from "./ranges";
 import { canPasteCells, displayCellValue, editCell, type Cell, type CellPosition, type PendingEdit, type Sheet } from "./workbook";
 
@@ -17,6 +18,7 @@ type WorksheetOptions = {
   autoFocus?: boolean;
   sheet: Sheet;
   onSave?: (pending: CellEdit | null) => void;
+  onFill: (bounds: CellBounds, direction: FillDirection) => void;
   onCellChange: (rowIndex: number, columnIndex: number, cell: Cell) => void;
   onWriteCells: (rowIndex: number, columnIndex: number, block: Cell[][], cutSource?: CellPosition) => void;
 };
@@ -29,7 +31,7 @@ function createSelectionState(
 }
 
 export function useWorksheet({
-  sheet, editable, onCellChange, onWriteCells, onSave, autoFocus = false,
+  sheet, editable, onCellChange, onWriteCells, onFill, onSave, autoFocus = false,
 }: WorksheetOptions) {
   const columns = sheet.cells[0] ?? [];
 
@@ -180,6 +182,13 @@ export function useWorksheet({
     );
   }
 
+  function fill(direction: FillDirection) {
+    if (!editable || edit) return;
+    setPasteMessage("");
+    onFill(selectionBounds, direction);
+    focusWorksheet();
+  }
+
   function clearContents() {
     if (!editable || edit) return;
     const cleared = getSelectedCells().map((row) =>
@@ -256,6 +265,8 @@ export function useWorksheet({
     actions: {
       selectCell, selectArea, selectRow, selectColumn, selectAll, moveSelection, extendSelection,
       startEdit, updateDraft, finishEdit, clearContents, save,
+      fillDown: () => fill("down"),
+      fillRight: () => fill("right"),
       prepareClipboardWrite, clearClipboard, pasteBlock,
       focusWorksheet, reportClipboardMessage: setPasteMessage,
     },

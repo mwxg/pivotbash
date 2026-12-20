@@ -1,4 +1,5 @@
 import { NameBox } from "./NameBox";
+import { fillCells } from "./fill";
 import { Ribbon } from "./ribbon/Ribbon";
 import { Worksheet } from "./Worksheet";
 import { WorksheetContext } from "./WorksheetContext";
@@ -27,6 +28,10 @@ function WorksheetEditor({
     autoFocus,
     sheet: workbook.sheets[0],
     onSave: onSave && ((pending) => onSave(workbook, pending)),
+    onFill(bounds, direction) {
+      const updated = fillCells(workbook, 0, bounds, direction);
+      if (updated !== workbook) onWorkbookChange(updated);
+    },
     onCellChange(rowIndex, columnIndex, cell) {
       onWorkbookChange(pasteCells(workbook, 0, rowIndex, columnIndex, [[cell]]));
     },
