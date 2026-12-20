@@ -1,7 +1,7 @@
 import { sameCellValue, type Cell, type CellPosition, type CellValue } from "../cell.ts";
 import type { Sheet, Workbook } from "../workbook";
 import { formulaError, isFormulaError } from "./errors.ts";
-import { evaluateFormula } from "./evaluator.ts";
+import { evaluateFormula, type EvaluationContext } from "./evaluator.ts";
 import { parseFormula } from "./parser.ts";
 import { resolveRange } from "./range.ts";
 import { FormulaSyntaxError, type FormulaNode } from "./types.ts";
@@ -62,14 +62,19 @@ function recalculateSheet(sheet: Sheet): Sheet {
     if (calculation.remaining === 0) ready.push(calculation);
   }
 
+  const context: EvaluationContext = {
+    bounds,
+    resolveReference: ({ rowIndex, columnIndex }) => {
+      const dependency = positions[rowIndex]?.[columnIndex];
+      return dependency ? dependency.result : sheet.cells[rowIndex]?.[columnIndex]?.value;
+    },
+  };
+
   // Resolve dependencies before their consumers without recursing down long chains.
   while (ready.length) {
     const calculation = ready.pop()!;
     if (calculation.expression) {
-      calculation.result = evaluateFormula(calculation.expression, ({ rowIndex, columnIndex }) => {
-        const dependency = positions[rowIndex]?.[columnIndex];
-        return dependency ? dependency.result : sheet.cells[rowIndex]?.[columnIndex]?.value;
-      });
+      calculation.result = evaluateFormula(calculation.expression, context);
     }
     for (const dependent of calculation.dependents) {
       dependent.remaining--;

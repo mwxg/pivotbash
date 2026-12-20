@@ -15,13 +15,15 @@ function* iterateRange(bounds: CellBounds): Generator<CellPosition> {
 }
 
 // validate the entire rectangle before exposing any positions to the caller
-export function resolveRange(range: RangeNode, sheet: SheetBounds): Generator<CellPosition> | FormulaError {
+type ResolvedRange = Iterable<CellPosition> & { bounds: CellBounds };
+
+export function resolveRange(range: RangeNode, sheet: SheetBounds): ResolvedRange | FormulaError {
   const bounds = cellBounds(range.start, range.end);
   if (bounds.firstRow < 0 || bounds.firstColumn < 0 ||
       bounds.lastRow >= sheet.rowCount || bounds.lastColumn >= sheet.columnCount) {
     return formulaError("#REF!");
   }
-  return iterateRange(bounds);
+  return { bounds, [Symbol.iterator]: () => iterateRange(bounds) };
 }
 
 export function* rangeValues(

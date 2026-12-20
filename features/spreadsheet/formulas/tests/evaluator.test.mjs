@@ -5,7 +5,10 @@ import { evaluateFormula } from "../evaluator.ts";
 import { parseFormula } from "../parser.ts";
 
 function evaluate(source, cells = []) {
-  return evaluateFormula(parseFormula(source), ({ rowIndex, columnIndex }) => cells[rowIndex]?.[columnIndex]);
+  return evaluateFormula(parseFormula(source), {
+    bounds: { rowCount: cells.length, columnCount: cells[0]?.length ?? 0 },
+    resolveReference: ({ rowIndex, columnIndex }) => cells[rowIndex]?.[columnIndex],
+  });
 }
 
 test("unimplemented functions and scalar ranges propagate structured errors through arithmetic", () => {

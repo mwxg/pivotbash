@@ -1,10 +1,14 @@
-import { parseCellInput, type CellValue } from "../cell.ts";
+import { parseCellInput, type CellPosition, type CellValue } from "../cell.ts";
 import { formulaError, type FormulaError } from "./errors.ts";
-import type { CellReference } from "./references";
+import type { SheetBounds } from "./references";
 import type { BinaryOperator, FormulaNode } from "./types";
 
 type NumericResult = number | FormulaError;
-type ReferenceResolver = (reference: CellReference) => CellValue | undefined;
+export type EvaluationContext = {
+  bounds: SheetBounds;
+  // A blank cell returns null and an invalid address returns undefined.
+  resolveReference: (position: CellPosition) => CellValue | undefined;
+};
 
 function finite(value: number): NumericResult {
   if (!Number.isFinite(value)) return formulaError("#NUM!");
@@ -34,11 +38,10 @@ function calculate(operator: BinaryOperator, left: number, right: number): Numer
   }
 }
 
-// The resolver returns null for a blank cell and undefined for an invalid address.
-export function evaluateFormula(expression: FormulaNode, resolveReference: ReferenceResolver): CellValue {
+export function evaluateFormula(expression: FormulaNode, context: EvaluationContext): CellValue {
   // Only arithmetic coerces text and booleans. A direct reference preserves their types.
   if (expression.type === "reference") {
-    const value = resolveReference(expression.reference);
+    const value = context.resolveReference(expression.reference);
     if (value === undefined) return formulaError("#REF!");
     if (typeof value === "number") return finite(value);
     return value ?? 0;
@@ -54,7 +57,7 @@ export function evaluateFormula(expression: FormulaNode, resolveReference: Refer
   if (node.type === "error") return formulaError(node.code);
   if (node.type === "range") return formulaError("#VALUE!");
   if (node.type === "function") return formulaError("#NAME?");
-  let result = node.type === "number" ? finite(node.value) : numeric(evaluateFormula(node, resolveReference));
+  let result = node.type === "number" ? finite(node.value) : numeric(evaluateFormula(node, context));
   while (pending.length) {
     if (typeof result !== "number") return result;
     const operation = pending.pop()!;
@@ -62,7 +65,7 @@ export function evaluateFormula(expression: FormulaNode, resolveReference: Refer
       if (operation.operator === "-") result = finite(-result);
       else if (operation.operator === "%") result = finite(result / 100);
     } else {
-      const right = numeric(evaluateFormula(operation.right, resolveReference));
+      const right = numeric(evaluateFormula(operation.right, context));
       if (typeof right !== "number") return right;
       result = calculate(operation.operator, result, right);
     }

@@ -30,7 +30,8 @@ test("vertical translation preserves repeated references, formatting and error l
 test("invalid coordinates break only the affected references", () => {
   const moved = translateFormula("=A1+B1+$C$1", b1, a1);
   assert.equal(moved, "=#REF!+A1+$C$1");
-  assert.deepEqual(evaluateFormula(parseFormula(moved), () => 1), { kind: "error", code: "#REF!" });
+  assert.deepEqual(evaluateFormula(parseFormula(moved), { bounds, resolveReference: () => 1 }),
+    { kind: "error", code: "#REF!" });
   assert.equal(translateFormula(moved, a1, b1), "=#REF!+B1+$C$1");
   assert.equal(translateFormula("=C1+C$1", c3, a1), "=#REF!+A$1");
 });

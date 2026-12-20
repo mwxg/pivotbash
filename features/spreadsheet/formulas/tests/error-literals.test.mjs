@@ -7,11 +7,14 @@ import { parseFormula } from "../parser.ts";
 import { tokenizeFormula } from "../tokenizer.ts";
 import { FormulaSyntaxError } from "../types.ts";
 
+const bounds = { rowCount: 1, columnCount: 1 };
+const noReads = { bounds, resolveReference: assert.fail };
+
 test("all supported error literals resolve without reading a cell", () => {
   for (const code of ["#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#CIRC!"]) {
     const node = parseFormula("=" + code.toLowerCase());
     assert.deepEqual(node, { type: "error", code });
-    assert.deepEqual(evaluateFormula(node, assert.fail), formulaError(code));
+    assert.deepEqual(evaluateFormula(node, noReads), formulaError(code));
   }
 });
 
@@ -25,9 +28,9 @@ test("error punctuation stays inside the token and offsets remain accurate", () 
 
 test("literal errors propagate through arithmetic in evaluation order", () => {
   for (const source of ["=#REF!*2", "=2+(-#REF!%)", "=#REF!+#N/A", "=A1+#REF!"]) {
-    assert.deepEqual(evaluateFormula(parseFormula(source), () => 3), formulaError("#REF!"));
+    assert.deepEqual(evaluateFormula(parseFormula(source), { bounds, resolveReference: () => 3 }), formulaError("#REF!"));
   }
-  assert.deepEqual(evaluateFormula(parseFormula("=1/0+#REF!"), assert.fail), formulaError("#DIV/0!"));
+  assert.deepEqual(evaluateFormula(parseFormula("=1/0+#REF!"), noReads), formulaError("#DIV/0!"));
 });
 
 test("unknown, incomplete and adjacent literals remain syntax errors", () => {
