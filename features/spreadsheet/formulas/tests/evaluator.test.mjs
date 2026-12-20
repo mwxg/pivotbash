@@ -12,7 +12,7 @@ function evaluate(source, cells = []) {
 }
 
 test("unimplemented functions and scalar ranges propagate structured errors through arithmetic", () => {
-  for (const source of ["=SUM(A1:B2)", "=-UNKNOWN(1)*2", "=1+PI()"]) {
+  for (const source of ["=UNKNOWN(A1:B2)", "=-UNKNOWN(1)*2", "=1+PI()"]) {
     assert.deepEqual(evaluate(source), formulaError("#NAME?"));
   }
   for (const source of ["=A1:B2", "=A1:B2*2", "=1+A1:B2"]) {

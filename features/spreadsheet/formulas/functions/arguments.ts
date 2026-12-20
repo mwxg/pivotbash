@@ -1,8 +1,23 @@
-import { formulaError, isFormulaError } from "../errors.ts";
+import { formulaError, isFormulaError, type FormulaError } from "../errors.ts";
 import type { EvaluationContext, evaluateFormula } from "../evaluator";
 import { rangeValues, resolveRange } from "../range.ts";
 import type { FormulaNode } from "../types";
-import type { FunctionArgument } from "./types";
+import type { FunctionArgument, FunctionArguments } from "./types";
+
+// Numeric aggregates skip nonnumeric cells and stop at the first error.
+export function* numericValues(args: FunctionArguments): Generator<number | FormulaError> {
+  for (const read of args) {
+    const argument = read();
+    const values = argument.type === "range" ? argument.values : [argument.value];
+    for (const value of values) {
+      if (isFormulaError(value)) {
+        yield value;
+        return;
+      }
+      if (typeof value === "number") yield value;
+    }
+  }
+}
 
 // Resolve one argument at a time so callers can decide which expressions to evaluate.
 export function resolveArgument(

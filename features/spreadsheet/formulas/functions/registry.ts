@@ -1,3 +1,4 @@
+import { sum } from "./math.ts";
 import type { FormulaFunction } from "./types";
 
 export function createFunctionRegistry(definitions: readonly FormulaFunction[]): ReadonlyMap<string, FormulaFunction> {
@@ -10,4 +11,4 @@ export function createFunctionRegistry(definitions: readonly FormulaFunction[]):
   return registry;
 }
 
-export const spreadsheetFunctions = createFunctionRegistry([]);
+export const spreadsheetFunctions = createFunctionRegistry([sum]);

@@ -58,19 +58,18 @@ test("indirect range cycles reach dependents and clear after the interior cell c
   const fixed = recalculateWorkbook({ editable: true, sheets: [
     { cells: [row.map((cell, i) => i === 2 ? createCell(4) : cell)] },
   ] });
-  const unknown = formulaError("#NAME?");
-  assert.deepEqual(fixed.sheets[0].cells[0].map(cell => cell.value), [unknown, 2, 4, 3, unknown, 5]);
+  assert.deepEqual(fixed.sheets[0].cells[0].map(cell => cell.value), [9, 2, 4, 3, 10, 5]);
   assert.equal(recalculateWorkbook(fixed), fixed);
 });
 
 test("repeated and overlapping ranges release all dependencies", () => {
   assert.deepEqual(calculate(["=SUM(B1:C1,C1:D1,B1:C1,C1)", "=C1+1", "=D1+1", "=2+2"]),
-    [[formulaError("#NAME?"), 6, 5, 4]]);
+    [[36, 6, 5, 4]]);
 });
 
 test("invalid ranges add no partial dependencies and leave other arguments active", () => {
   assert.deepEqual(calculate(["=SUM(A1:A999999999)", "=SUM(B1,Z1:Z9)", "=2*3"]),
-    [[formulaError("#NAME?"), formulaError("#CIRC!"), 6]]);
+    [[formulaError("#REF!"), formulaError("#CIRC!"), 6]]);
 });
 
 test("breaking a cycle clears cached errors on the next pass", () => {
