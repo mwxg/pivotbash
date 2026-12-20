@@ -6,7 +6,7 @@ import { FormulaSyntaxError } from "./types.ts";
 // preserve the original spelling of everything between reference tokens
 export function rewriteReferences(
   source: string,
-  rewrite: (reference: CellReference) => string,
+  rewrite: (reference: CellReference) => string | undefined,
   options?: { requireValidFormula: boolean },
 ): string {
   if (!source.startsWith("=")) return source;
@@ -25,7 +25,9 @@ export function rewriteReferences(
   let cursor = 0;
   for (const token of tokens) {
     if (token.type !== "reference") continue;
-    result += source.slice(cursor, token.start) + rewrite(token.reference);
+    const replacement = rewrite(token.reference);
+    if (replacement === undefined) continue;
+    result += source.slice(cursor, token.start) + replacement;
     cursor = token.end;
   }
   return result + source.slice(cursor);
