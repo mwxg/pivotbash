@@ -12,6 +12,19 @@ function pending(draft) {
   return { rowIndex: 0, columnIndex: 2, draft };
 }
 
+test("range submission checks recalculated dependents and ignores unrelated changes", () => {
+  const start = book();
+  start.sheets[0].cells[0][0] = cellFromInput("scratch");
+  const answer = book("30");
+  const validation = { ranges: ["B1", "D1"] };
+  const solved = submitChallenge(start, answer, 0, pending("=B1+10"), validation);
+  assert.notEqual(solved.finishTime, null);
+  assert.equal(solved.workbook.sheets[0].cells[0][3].value, 60);
+  assert.equal(submitChallenge(start, answer, 0, pending("=B1+11"), validation).finishTime, null);
+  assert.equal(submitChallenge(start, answer, 0, pending("=B1+10")).finishTime, null);
+  assert.equal(submitChallenge(answer, answer, 0, null, { ranges: [] }).finishTime, null);
+});
+
 test("submission records time before reading the draft or validating the result", (t) => {
   let now = 1250;
   t.mock.method(performance, "now", () => now);

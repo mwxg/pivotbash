@@ -39,7 +39,7 @@ export function ChallengePlayer({ challenge }: { challenge: Challenge }) {
   }, [attempt]);
 
   function checkAnswer(current: Workbook, pending: PendingEdit | null) {
-    const result = submitChallenge(current, challenge.answerWorkbook, startedAt.current, pending);
+    const result = submitChallenge(current, challenge.answerWorkbook, startedAt.current, pending, challenge.validation);
     setWorkbook(result.workbook);
     if (result.finishTime !== null) {
       setUnsolvedFlash(0);

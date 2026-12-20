@@ -1,4 +1,5 @@
-import { haveSameWorkbookValues } from "../spreadsheet/compare-workbooks.ts";
+import type { ChallengeValidation } from "./challenge";
+import { validateChallengeAnswer } from "./validate-challenge.ts";
 import { editCell, pasteCells, type PendingEdit, type Workbook } from "../spreadsheet/workbook.ts";
 
 export function submitChallenge(
@@ -6,6 +7,7 @@ export function submitChallenge(
   answer: Workbook,
   startedAt: number,
   pending: PendingEdit | null,
+  validation?: ChallengeValidation,
 ) {
   // Stop the clock before parsing the draft, recalculating or checking the answer.
   const elapsed = performance.now() - startedAt;
@@ -16,7 +18,7 @@ export function submitChallenge(
     updated = pasteCells(workbook, 0, rowIndex, columnIndex, [[cell]]);
   }
 
-  if (!haveSameWorkbookValues(updated, answer)) {
+  if (!validateChallengeAnswer(updated, answer, validation)) {
     return { workbook: updated, finishTime: null };
   }
   return { workbook: { ...updated, editable: false }, finishTime: elapsed };
