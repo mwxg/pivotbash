@@ -1,4 +1,4 @@
-import { parseCellInput, type CellValue } from "../workbook.ts";
+import { parseCellInput, type CellValue } from "../cell.ts";
 import { formulaError, type FormulaError } from "./errors.ts";
 import type { CellReference } from "./references";
 import type { BinaryOperator, FormulaNode } from "./types";

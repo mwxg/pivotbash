@@ -1,16 +1,8 @@
-import type { FormulaError } from "./formulas/errors";
+import { createCell, sameCellValue, type Cell, type CellAlignment, type CellPosition, type CellValue } from "./cell.ts";
+import { normalizeFormula } from "./formulas/normalize.ts";
+import { recalculateWorkbook } from "./formulas/recalculate.ts";
 
-export type CellValue = string | number | boolean | FormulaError | null;
-
-export type CellAlignment = "left" | "center" | "right";
-
-export type CellPosition = { rowIndex: number; columnIndex: number };
-
-export type Cell = {
-  value: CellValue;
-  formula: string | null;
-  alignment: CellAlignment;
-};
+export * from "./cell.ts";
 
 export type Sheet = {
   cells: Cell[][];
@@ -21,51 +13,27 @@ export type Workbook = {
   sheets: Sheet[];
 };
 
-export function columnLabel(columnIndex: number): string {
-  let label = "";
-  for (let n = columnIndex + 1; n > 0; n = Math.floor((n - 1) / 26)) {
-    label = String.fromCharCode(65 + (n - 1) % 26) + label;
-  }
-  return label;
+function normalizeCell(cell: Cell): Cell {
+  if (cell.formula === null) return cell;
+  const formula = normalizeFormula(cell.formula);
+  return formula === cell.formula ? cell : { ...cell, formula };
 }
 
-export function cellAddress(rowIndex: number, columnIndex: number): string {
-  return `${columnLabel(columnIndex)}${rowIndex + 1}`;
-}
-
-export function createCell(
-  value: CellValue,
-  alignment: CellAlignment = typeof value === "number" ? "right" : "left",
-): Cell {
-  return { value, alignment, formula: null };
-}
-
-export function cellFromInput(input: string): Cell {
-  if (input.startsWith("=")) return { ...createCell(null), formula: input };
-  return createCell(parseCellInput(input));
-}
-
-export function displayCellValue({ value, formula }: Cell): string {
-  // Show the source while a formula has no calculated result.
-  if (value === null) return formula ?? "";
-  return typeof value === "object" ? value.code : String(value);
-}
-
-export function sameCellValue(a: CellValue, b: CellValue): boolean {
-  return a === b || (a !== null && b !== null && typeof a === "object" &&
-    typeof b === "object" && a.code === b.code);
-}
-
-export function parseCellInput(input: string): CellValue {
-  if (input === "") return null;
-
-  const trimmed = input.trim();
-  if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(trimmed)) {
-    const number = Number(trimmed);
-    if (Number.isFinite(number)) return number;
-  }
-
-  return input;
+// Prepare loaded workbooks before they reach the editor, preview or answer checker.
+export function initializeWorkbook(workbook: Workbook): Workbook {
+  const sheets = workbook.sheets.map(sheet => {
+    let cells = sheet.cells;
+    sheet.cells.forEach((row, r) => row.forEach((cell, c) => {
+      const normalized = normalizeCell(cell);
+      if (normalized === cell) return;
+      if (cells === sheet.cells) cells = cells.slice();
+      if (cells[r] === row) cells[r] = row.slice();
+      cells[r][c] = normalized;
+    }));
+    return cells === sheet.cells ? sheet : { ...sheet, cells };
+  });
+  return recalculateWorkbook(sheets.every((sheet, i) => sheet === workbook.sheets[i])
+    ? workbook : { ...workbook, sheets });
 }
 
 export function createSheet(rowCount: number, columnCount: number): Sheet {
@@ -84,7 +52,12 @@ export function updateCell(
   value: CellValue,
   alignment?: CellAlignment,
 ): Workbook {
-  return pasteCells(workbook, sheetIndex, rowIndex, columnIndex, [[createCell(value, alignment)]]);
+  const cell = createCell(value, alignment);
+  if (typeof value === "string" && value.startsWith("=")) {
+    cell.formula = value;
+    cell.value = null;
+  }
+  return pasteCells(workbook, sheetIndex, rowIndex, columnIndex, [[cell]]);
 }
 
 export function canPasteCells(sheet: Sheet, rowIndex: number, columnIndex: number, block: Cell[][]): boolean {
@@ -117,7 +90,7 @@ export function pasteCells(
       current.formula === cell.formula && current.alignment === cell.alignment;
   })) ? cutSource : undefined;
 
-  return {
+  return recalculateWorkbook({
     ...workbook,
     sheets: workbook.sheets.map((current, currentSheet) =>
       currentSheet === sheetIndex
@@ -130,7 +103,7 @@ export function pasteCells(
 
               return row.map((cell, currentColumn) => {
                 const pastedCell = pastedRow?.[currentColumn - columnIndex];
-                if (pastedCell) return { ...pastedCell };
+                if (pastedCell) return { ...normalizeCell(pastedCell) };
                 if (source && sourceRow?.[currentColumn - source.columnIndex]) return createCell(null);
                 return cell;
               });
@@ -138,5 +111,5 @@ export function pasteCells(
           }
         : current,
     ),
-  };
+  });
 }

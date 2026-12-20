@@ -1,4 +1,4 @@
-import { columnLabel, type CellPosition } from "../workbook.ts";
+import { columnLabel, type CellPosition } from "../cell.ts";
 import { formulaError, type FormulaError } from "./errors.ts";
 
 export type CellReference = CellPosition & {

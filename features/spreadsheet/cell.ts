@@ -1,0 +1,60 @@
+import type { FormulaError } from "./formulas/errors";
+
+export type CellValue = string | number | boolean | FormulaError | null;
+
+export type CellAlignment = "left" | "center" | "right";
+
+export type CellPosition = { rowIndex: number; columnIndex: number };
+
+export type Cell = {
+  value: CellValue;
+  formula: string | null;
+  alignment: CellAlignment;
+};
+
+export function columnLabel(columnIndex: number): string {
+  let label = "";
+  for (let n = columnIndex + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    label = String.fromCharCode(65 + (n - 1) % 26) + label;
+  }
+  return label;
+}
+
+export function cellAddress(rowIndex: number, columnIndex: number): string {
+  return `${columnLabel(columnIndex)}${rowIndex + 1}`;
+}
+
+export function createCell(
+  value: CellValue,
+  alignment: CellAlignment = typeof value === "number" ? "right" : "left",
+): Cell {
+  return { value, alignment, formula: null };
+}
+
+export function cellFromInput(input: string): Cell {
+  if (input.startsWith("=")) return { ...createCell(null), formula: input };
+  return createCell(parseCellInput(input));
+}
+
+export function displayCellValue({ value, formula }: Cell): string {
+  // Show the source while a formula has no calculated result.
+  if (value === null) return formula ?? "";
+  return typeof value === "object" ? value.code : String(value);
+}
+
+export function sameCellValue(a: CellValue, b: CellValue): boolean {
+  return a === b || (a !== null && b !== null && typeof a === "object" &&
+    typeof b === "object" && a.code === b.code);
+}
+
+export function parseCellInput(input: string): CellValue {
+  if (input === "") return null;
+
+  const trimmed = input.trim();
+  if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(trimmed)) {
+    const number = Number(trimmed);
+    if (Number.isFinite(number)) return number;
+  }
+
+  return input;
+}

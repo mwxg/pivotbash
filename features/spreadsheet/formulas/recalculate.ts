@@ -1,4 +1,5 @@
-import { sameCellValue, type Cell, type CellValue, type Sheet, type Workbook } from "../workbook.ts";
+import { sameCellValue, type Cell, type CellValue } from "../cell.ts";
+import type { Sheet, Workbook } from "../workbook";
 import { formulaError } from "./errors.ts";
 import { evaluateFormula } from "./evaluator.ts";
 import { parseFormula } from "./parser.ts";
