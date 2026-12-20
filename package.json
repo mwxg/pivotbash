@@ -6,7 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test --test-isolation=none \"features/**/*.test.mjs\"",
+    "test:formulas": "node --test --test-isolation=none \"features/spreadsheet/formulas/tests/**/*.test.mjs\"",
+    "test:spreadsheet": "node --test --test-isolation=none \"features/spreadsheet/**/*.test.mjs\"",
+    "test:challenges": "node --test --test-isolation=none \"features/challenges/**/*.test.mjs\"",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
