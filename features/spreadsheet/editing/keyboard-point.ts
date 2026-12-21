@@ -25,10 +25,11 @@ export function editorArrow(
   edit: CellEdit,
   selection: TextSelection | null,
   direction: CellPosition,
+  shiftKey = false,
 ) {
-  if (edit.mode === "edit") return "native";
+  if (edit.mode === "edit" || (shiftKey && edit.mode !== "point")) return "native";
   if (edit.mode === "enter" && (!selection || !canInsertReference(edit.draft, selection))) {
     return "commit";
   }
-  return moveKeyboardReference(sheet, edit, direction, false) ?? "blocked";
+  return moveKeyboardReference(sheet, edit, direction, shiftKey) ?? "blocked";
 }

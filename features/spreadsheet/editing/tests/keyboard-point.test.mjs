@@ -13,12 +13,41 @@ const sheet = createSheet(5, 4);
 const edit = { ...cell(2, 2), mode: "enter", draft: "=SUM(" };
 const caret = { start: 5, end: 5 };
 
-function arrow(current, direction) {
+function arrow(current, direction, shiftKey = false) {
   const end = current.draft.length;
   const selection = { start: end, end };
-  const { anchor, extent } = editorArrow(sheet, current, selection, direction);
+  const { anchor, extent } = editorArrow(sheet, current, selection, direction, shiftKey);
   return pointReference(current, selection, anchor, extent);
 }
+
+test("Shift+Arrow preserves native text selection until pointing begins", () => {
+  assert.equal(editorArrow(sheet, edit, caret, left, true), "native");
+  assert.equal(editorArrow(sheet, { ...edit, mode: "edit" }, caret, right, true), "native");
+});
+
+test("repeated Shift+Arrow extends to the edge, contracts and reverses without moving the anchor", () => {
+  let current = arrow(edit, left);
+  for (const [direction, address] of [[up, "B2:B3"], [up, "B1:B3"]]) {
+    current = arrow(current, direction, true);
+    assert.equal(current.draft, "=SUM(" + address);
+  }
+  assert.equal(editorArrow(sheet, current, null, up, true), "blocked");
+  for (const address of ["B2:B3", "B3", "B3:B4"]) {
+    current = arrow(current, down, true);
+    assert.equal(current.draft, "=SUM(" + address);
+  }
+  assert.equal(arrow(current, right).draft, "=SUM(C4");
+});
+
+test("keyboard and mouse extensions share the first picked cell", () => {
+  const picked = pointReference({ ...edit, mode: "edit" }, caret, cell(0, 0), cell(2, 1));
+  const wider = arrow(picked, right, true);
+  assert.equal(wider.draft, "=SUM(A1:C3");
+  const clicked = pointReference(wider, null, wider.point.anchor, cell(4, 3));
+  const shorter = arrow(clicked, up, true);
+  assert.equal(shorter.draft, "=SUM(A1:D4");
+  assert.equal(resumeEditing(shorter).mode, "edit");
+});
 
 test("arrows replace the pointed address and restart from the editing cell after an operator", () => {
   const start = { ...edit, ...cell(0, 2), draft: "=" };

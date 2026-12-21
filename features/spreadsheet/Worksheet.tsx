@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { FormulaBar } from "./FormulaBar";
 import { editorArrow } from "./editing/keyboard-point";
 import { activeReferenceBounds } from "./editing/point";
+import { revealReference } from "./editing/reveal-reference";
 import { parseRange } from "./ranges";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
@@ -52,6 +53,16 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
 
   const formulaInput = useRef<HTMLInputElement>(null);
   const cellEditor = useRef<HTMLInputElement>(null);
+  const table = useRef<HTMLTableElement>(null);
+  const revealKeyboardPoint = useRef(false);
+
+  // The new draft can resize its column. Measure after rendering and leave mouse scrolling alone.
+  useLayoutEffect(() => {
+    if (!revealKeyboardPoint.current) return;
+    revealKeyboardPoint.current = false;
+    if (table.current && edit?.mode === "point") revealReference(table.current, edit.point.extent);
+  }, [edit]);
+
   const focusEditor = useCallback((input: HTMLInputElement | null) => {
     cellEditor.current = input;
     if (input && document.activeElement !== formulaInput.current) {
@@ -118,12 +129,14 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
     else if (event.key === "Tab") direction = event.shiftKey ? left : right;
     else {
       direction = arrowDirections.get(event.key);
-      if (!direction || event.shiftKey) return;
-      const result = editorArrow(sheet, edit, editorSelection.read(), direction);
+      if (!direction) return;
+      const result = editorArrow(sheet, edit, editorSelection.read(), direction, event.shiftKey);
       if (result === "native") return;
       if (result !== "commit") {
         event.preventDefault();
-        if (result !== "blocked") actions.pointAt(result.anchor, result.extent);
+        if (result !== "blocked") {
+          revealKeyboardPoint.current = actions.pointAt(result.anchor, result.extent);
+        }
         return;
       }
     }
@@ -222,6 +235,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
       )}
       <div className="isolate min-h-32 flex-1 overflow-auto scroll-pt-6 scroll-pl-8">
         <table
+          ref={table}
           aria-label="Worksheet"
           data-readonly={!editable}
           className="w-max border-collapse bg-worksheet data-[readonly=true]:[--worksheet-selection-color:var(--color-gray-500)]"
