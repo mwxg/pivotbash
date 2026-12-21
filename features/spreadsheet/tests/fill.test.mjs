@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fillCells } from "../fill.ts";
 import { parseRange } from "../ranges.ts";
-import { createCell, createSheet } from "../workbook.ts";
+import { createCell, createSheet, updateCell } from "../workbook.ts";
 import { bookFromInputs } from "./helpers.mjs";
 
 test("fill down copies the top row, translates locks and refreshes outside dependents", () => {
@@ -29,6 +29,44 @@ test("fill right uses each row's leftmost cell and recalculates the complete rec
   assert.deepEqual(rows[2].map(cell => cell.value), [8, 9, 10, 11]);
   assert.equal(rows[2][3].formula, "=D$1+$A2");
   assert.equal(rows[0], original.sheets[0].cells[0]);
+});
+
+test("fill down expands running totals and updates downstream results after an edit", () => {
+  const original = bookFromInputs(
+    ["10", "=SUM($A$1:A1)", "=MAX(B1:B4)"],
+    ["20", "", ""],
+    ["30", "", ""],
+    ["40", "", ""],
+  );
+  const filled = fillCells(original, 0, parseRange("B1:B4"), "down");
+  const totals = filled.sheets[0].cells.map(row => row[1]);
+  assert.deepEqual(totals.map(cell => cell.formula),
+    ["=SUM($A$1:A1)", "=SUM($A$1:A2)", "=SUM($A$1:A3)", "=SUM($A$1:A4)"]);
+  assert.deepEqual(totals.map(cell => cell.value), [10, 30, 60, 100]);
+  const edited = updateCell(filled, 0, 1, 0, 5);
+  assert.deepEqual(edited.sheets[0].cells.map(row => row[1].value), [10, 15, 45, 85]);
+  assert.equal(edited.sheets[0].cells[0][2].value, 85);
+});
+
+test("fill right translates each summary row and preserves mixed locks", () => {
+  const original = bookFromInputs(
+    ["1", "text", "5"],
+    ["2", "", "6"],
+    ["=COUNT(A$1:A$2)", "", ""],
+    ["=COUNTA($A1:A2)", "", ""],
+  );
+  const rows = fillCells(original, 0, parseRange("A3:C4"), "right").sheets[0].cells;
+  assert.deepEqual(rows[2].map(cell => cell.value), [2, 0, 2]);
+  assert.deepEqual(rows[3].map(cell => cell.value), [2, 3, 5]);
+  assert.equal(rows[2][2].formula, "=COUNT(C$1:C$2)");
+  assert.equal(rows[3][2].formula, "=COUNTA($A1:C2)");
+});
+
+test("single-cell fill right replaces an out-of-bounds range with a reference error", () => {
+  const original = bookFromInputs(["=SUM(B1:C1)", "2", "3"]);
+  const target = fillCells(original, 0, parseRange("B1"), "right").sheets[0].cells[0][1];
+  assert.equal(target.formula, "=SUM(#REF!)");
+  assert.deepEqual(target.value, { kind: "error", code: "#REF!" });
 });
 
 test("single cells use the neighbor above or to the left", () => {

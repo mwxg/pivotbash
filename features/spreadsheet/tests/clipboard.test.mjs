@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createClipboardPayload, preparePasteBlock, readClipboardCells, writeClipboardCells } from "../clipboard.ts";
-import { cellBounds } from "../ranges.ts";
-import { cellFromInput, createSheet, pasteCells } from "../workbook.ts";
+import { cellBounds, parseRange } from "../ranges.ts";
+import { cellFromInput, createSheet, pasteCells, updateCell } from "../workbook.ts";
+import { bookFromInputs } from "./helpers.mjs";
 
 const format = "application/x-pivotbash-cells+json";
 const block = [["=A1+1", "Apple"], ["42", ""]].map(row => row.map(cellFromInput));
@@ -27,6 +28,33 @@ test("overlapping and repeated copies translate from the original snapshot and r
   assert.equal(second.sheets[0].cells[3][3].formula, "=D3+C4");
   assert.equal(second.sheets[0].cells[3][3].value, 10);
   assert.deepEqual(payload, snapshot);
+});
+
+test("a copied function block recalculates nested ranges and dependent formulas at the destination", () => {
+  const original = bookFromInputs(
+    ["2", "10", "=AVERAGE(MIN(A1:A2),MAX(A1:A2))", "=SUM(C1,$A$1)", ""],
+    ["4", "20", "", "", ""],
+    ["6", "40", "", "", ""],
+  );
+  const source = original.sheets[0].cells[0].slice(2, 4);
+  const payload = createClipboardPayload("copy", [source], parseRange("C1:D1"));
+  const transfer = clipboard({ [format]: JSON.stringify(payload) });
+  const pasted = paste(original, readClipboardCells(transfer), 1, 3);
+  const destination = pasted.sheets[0].cells[1].slice(3);
+  assert.deepEqual(destination.map(cell => cell.formula), ["=AVERAGE(MIN(B2:B3),MAX(B2:B3))", "=SUM(D2,$A$1)"]);
+  assert.deepEqual(destination.map(cell => cell.value), [30, 32]);
+
+  const edited = updateCell(pasted, 0, 2, 1, 60);
+  assert.deepEqual(edited.sheets[0].cells[1].slice(3).map(cell => cell.value), [40, 42]);
+  assert.deepEqual(edited.sheets[0].cells[0].slice(2, 4).map(cell => cell.value), [3, 5]);
+});
+
+test("pasting across a sheet edge breaks only the invalid range", () => {
+  const original = bookFromInputs(["=SUM(B2:C2,A2:B2)", "", ""], ["1", "2", "3"]);
+  const payload = createClipboardPayload("copy", [[original.sheets[0].cells[0][0]]], parseRange("A1"));
+  const copied = paste(original, payload, 0, 1).sheets[0].cells[0][1];
+  assert.equal(copied.formula, "=SUM(#REF!,B2:C2)");
+  assert.deepEqual(copied.value, { kind: "error", code: "#REF!" });
 });
 
 test("a diagonal copy preserves mixed locks, formatting, plain text and malformed formulas", () => {
