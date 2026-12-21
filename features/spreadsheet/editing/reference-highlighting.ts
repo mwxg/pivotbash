@@ -1,6 +1,6 @@
 import { parseReference } from "../formulas/references.ts";
 import { cellBounds, type CellBounds } from "../ranges.ts";
-import type { TextSelection } from "./types";
+import type { CellEdit, TextSelection } from "./types";
 
 type ReferenceSpan = TextSelection & { bounds: CellBounds };
 
@@ -26,6 +26,22 @@ export function referenceOutlines(draft: string, point?: TextSelection): Referen
     }
   }
   return [...outlines.values()];
+}
+
+export function worksheetReferences(edit: CellEdit | null, rowCount: number) {
+  const rows = new Map<number, ReferenceOutline[]>();
+  if (!edit) return rows;
+  const point = edit.mode === "point" ? edit.point.referenceSpan : undefined;
+  for (const outline of referenceOutlines(edit.draft, point)) {
+    const { firstRow, lastRow } = outline.bounds;
+    for (let row = firstRow; row <= lastRow && row < rowCount; row++) {
+      const current = rows.get(row);
+      if (!current) rows.set(row, [outline]);
+      else if (outline.active) current.unshift(outline);
+      else current.push(outline);
+    }
+  }
+  return rows;
 }
 
 // Scan whole words so a malformed token can't hide references elsewhere in the draft.

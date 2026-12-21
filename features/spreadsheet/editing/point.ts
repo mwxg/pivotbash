@@ -1,6 +1,6 @@
 import type { CellPosition } from "../cell";
 import { parseReference } from "../formulas/references.ts";
-import { cellBounds } from "../ranges.ts";
+import { referenceOutlines } from "./reference-highlighting.ts";
 import type { createEditorSelection } from "./editor-selection";
 import { insertReference } from "./reference-insertion.ts";
 import { lockDraftReference } from "./reference-locking.ts";
@@ -14,15 +14,7 @@ export function mousePointAnchor(edit: CellEdit | null, target: CellPosition, sh
 
 export function activeReferenceBounds(edit: CellEdit | null) {
   if (edit?.mode !== "point") return undefined;
-  const { anchor, extent, referenceSpan } = edit.point;
-  // When pointing after a typed colon, only the moving endpoint is in the inserted span.
-  const before = edit.draft.slice(0, referenceSpan.start).trimEnd();
-  const after = edit.draft.slice(referenceSpan.end).trimStart();
-  const endpoint = before.endsWith(":")
-    ? before.slice(0, -1).trimEnd().match(/[A-Za-z0-9$]+$/)?.[0]
-    : after.match(/^:\s*([A-Za-z0-9$]+)/)?.[1];
-  const fixed = endpoint ? parseReference(endpoint) : null;
-  return cellBounds(fixed ?? anchor, extent);
+  return referenceOutlines(edit.draft, edit.point.referenceSpan).find(item => item.active)?.bounds;
 }
 
 export function lockPointReference(edit: Extract<CellEdit, { mode: "point" }>) {

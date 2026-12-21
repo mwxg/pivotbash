@@ -1,5 +1,6 @@
 import { memo, type ChangeEvent } from "react";
 import type { CellBounds } from "./ranges";
+import type { ReferenceOutline } from "./editing/reference-highlighting";
 import { cellAddress, displayCellValue, resolveAlignment, type Cell, type CellPosition } from "./workbook";
 
 type WorksheetRowProps = {
@@ -11,10 +12,7 @@ type WorksheetRowProps = {
   selectedLast?: number;
   selectedTop: boolean;
   selectedBottom: boolean;
-  referenceFirst?: number;
-  referenceLast?: number;
-  referenceTop: boolean;
-  referenceBottom: boolean;
+  references?: ReferenceOutline[];
   clipboardFirst?: number;
   clipboardLast?: number;
   clipboardTop: boolean;
@@ -53,15 +51,15 @@ function outlineEdges(
   last: number | undefined,
   top: boolean,
   bottom: boolean,
-  width: 1 | 2,
+  width: 1 | 2 | 3,
 ) {
   if (!containsColumn(column, first, last)) return "";
 
   return [
-    top && (width === 1 ? "border-t" : "border-t-2"),
-    bottom && (width === 1 ? "border-b" : "border-b-2"),
-    column === first && (width === 1 ? "border-l" : "border-l-2"),
-    column === last && (width === 1 ? "border-r" : "border-r-2"),
+    top && ["border-t", "border-t-2", "border-t-3"][width - 1],
+    bottom && ["border-b", "border-b-2", "border-b-3"][width - 1],
+    column === first && ["border-l", "border-l-2", "border-l-3"][width - 1],
+    column === last && ["border-r", "border-r-2", "border-r-3"][width - 1],
   ].filter(Boolean).join(" ");
 }
 
@@ -74,10 +72,7 @@ export const WorksheetRow = memo(function WorksheetRow({
   selectedLast,
   selectedTop,
   selectedBottom,
-  referenceFirst,
-  referenceLast,
-  referenceTop,
-  referenceBottom,
+  references,
   clipboardFirst,
   clipboardLast,
   clipboardTop,
@@ -122,10 +117,9 @@ export const WorksheetRow = memo(function WorksheetRow({
           rowIndex >= range.firstRow && rowIndex <= range.lastRow &&
           containsColumn(columnIndex, range.firstColumn, range.lastColumn)
         );
-        const referenced = containsColumn(columnIndex, referenceFirst, referenceLast);
-        const background = referenced ? "bg-formula-reference/10" :
-          isSelected && !isActive ? "bg-range-fill" : highlighted ? "bg-validation-fill" : "";
-        const referenceEdges = referenced && outlineEdges(columnIndex, referenceFirst, referenceLast, referenceTop, referenceBottom, 2);
+        const background = isSelected && !isActive ? "bg-range-fill" : highlighted ? "bg-validation-fill" : "";
+        // Apply one tint even when ranges overlap. The active reference comes first.
+        const tint = references?.find(({ bounds }) => containsColumn(columnIndex, bounds.firstColumn, bounds.lastColumn));
         const selectedEdges = outlineEdges(columnIndex, selectedFirst, selectedLast, selectedTop, selectedBottom, 2);
         const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom, 1);
         const address = cellAddress(rowIndex, columnIndex);
@@ -139,12 +133,30 @@ export const WorksheetRow = memo(function WorksheetRow({
             className={`relative border border-gridline p-0 ${background}`}
           >
             <div className="relative">
-              {referenceEdges && (
+              {tint && (
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute -inset-px z-5 border-formula-reference ${referenceEdges}`}
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    backgroundColor: tint.color,
+                    opacity: tint.active ? "var(--formula-reference-active-opacity)" : "var(--formula-reference-opacity)",
+                  }}
                 />
               )}
+              {tint && references?.map(({ bounds, color, active }) => {
+                const { firstColumn, lastColumn, firstRow, lastRow } = bounds;
+                const edges = outlineEdges(columnIndex, firstColumn, lastColumn,
+                  rowIndex === firstRow, rowIndex === lastRow, active ? 3 : 2);
+                if (!edges) return null;
+                return (
+                  <span
+                    key={`${firstRow}:${lastRow}:${firstColumn}:${lastColumn}`}
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -inset-px ${active ? "z-6" : "z-5"} ${edges}`}
+                    style={{ borderColor: color }}
+                  />
+                );
+              })}
               {selectedEdges && (
                 <span
                   aria-hidden="true"

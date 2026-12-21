@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { FormulaBar } from "./FormulaBar";
 import { editorArrow } from "./editing/keyboard-point";
-import { activeReferenceBounds } from "./editing/point";
+import { worksheetReferences } from "./editing/reference-highlighting";
 import { revealReference } from "./editing/reveal-reference";
 import { parseRange } from "./ranges";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
@@ -228,7 +228,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
   }
 
   const clipboardBounds = clipboardRange?.bounds;
-  const reference = activeReferenceBounds(edit);
+  const references = useMemo(() => worksheetReferences(edit, sheet.cells.length), [edit, sheet.cells.length]);
   const selectedColumnBackground = firstRow === 0 && lastRow === sheet.cells.length - 1
     ? "bg-worksheet-selection-header"
     : "bg-range-fill";
@@ -296,7 +296,6 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
           <tbody>
             {sheet.cells.map((row, rowIndex) => {
               const inSelection = rowIndex >= firstRow && rowIndex <= lastRow;
-              const inReference = reference && rowIndex >= reference.firstRow && rowIndex <= reference.lastRow;
               const rowClipboard = clipboardBounds &&
                 rowIndex >= clipboardBounds.firstRow && rowIndex <= clipboardBounds.lastRow
                 ? clipboardBounds
@@ -314,10 +313,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
                   selectedLast={inSelection ? lastColumn : undefined}
                   selectedTop={rowIndex === firstRow}
                   selectedBottom={rowIndex === lastRow}
-                  referenceFirst={inReference ? reference.firstColumn : undefined}
-                  referenceLast={inReference ? reference.lastColumn : undefined}
-                  referenceTop={rowIndex === reference?.firstRow}
-                  referenceBottom={rowIndex === reference?.lastRow}
+                  references={references.get(rowIndex)}
                   clipboardFirst={rowClipboard?.firstColumn}
                   clipboardLast={rowClipboard?.lastColumn}
                   clipboardTop={rowIndex === rowClipboard?.firstRow}

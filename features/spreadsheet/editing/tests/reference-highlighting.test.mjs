@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { referenceOutlines, referenceSpans } from "../reference-highlighting.ts";
+import { referenceOutlines, referenceSpans, worksheetReferences } from "../reference-highlighting.ts";
 
 test("F4 variants and reversed ranges share an outline, including active duplicates", () => {
   const draft = "=SUM(B2:A1,A1:B2)+A1+$A$1+A$1+$A1";
@@ -23,6 +23,25 @@ test("palette wraps after eight distinct bounds in source order", () => {
 });
 
 const addresses = draft => referenceSpans(draft).map(({ start, end }) => draft.slice(start, end));
+
+test("only editing rows receive outlines and extreme ranges stop at the worksheet edge", () => {
+  assert.equal(worksheetReferences(null, 4).size, 0);
+  for (const mode of ["enter", "edit"]) {
+    const rows = worksheetReferences({ mode, draft: "=SUM(A2:A99999999)+B2" }, 4);
+    assert.deepEqual([...rows.keys()], [1, 2, 3]);
+    assert.equal(rows.get(1).length, 2);
+    assert.equal(rows.get(2).length, 1);
+    assert.equal(rows.get(1)[0].active, false);
+  }
+});
+
+test("the active range has tint priority without hiding earlier outlines", () => {
+  const draft = "=SUM(A1:C3,B2:D4";
+  const point = { referenceSpan: { start: draft.indexOf("B2"), end: draft.length } };
+  const rows = worksheetReferences({ mode: "point", draft, point }, 5);
+  assert.deepEqual(rows.get(1).map(item => item.active), [true, false]);
+  assert.equal(rows.get(0)[0].color, rows.get(1)[1].color);
+});
 
 test("extract exact spans and normalize reversed ranges with locks and whitespace", () => {
   const draft = "=SUM($AA$10 : b2, C$4)";
