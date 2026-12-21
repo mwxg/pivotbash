@@ -1,6 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { referenceSpans } from "../reference-highlighting.ts";
+import { referenceOutlines, referenceSpans } from "../reference-highlighting.ts";
+
+test("F4 variants and reversed ranges share an outline, including active duplicates", () => {
+  const draft = "=SUM(B2:A1,A1:B2)+A1+$A$1+A$1+$A1";
+  const outlines = referenceOutlines(draft, { start: draft.length - 3, end: draft.length });
+  assert.deepEqual(outlines.map(item => [item.color, item.active]), [
+    ["var(--formula-reference-1)", false], ["var(--formula-reference-2)", true],
+  ]);
+});
+
+test("pointing at a typed range endpoint activates the entire range", () => {
+  const draft = "=SUM(A1,B2 : C3";
+  const outlines = referenceOutlines(draft, { start: draft.length - 2, end: draft.length });
+  assert.deepEqual(outlines.map(item => item.active), [false, true]);
+});
+
+test("palette wraps after eight distinct bounds in source order", () => {
+  const colors = referenceOutlines("=B1+A1+B1+C1+D1+E1+F1+G1+H1+I1").map(item => item.color);
+  assert.equal(new Set(colors.slice(0, 8)).size, 8);
+  assert.equal(colors[8], colors[0]);
+});
 
 const addresses = draft => referenceSpans(draft).map(({ start, end }) => draft.slice(start, end));
 

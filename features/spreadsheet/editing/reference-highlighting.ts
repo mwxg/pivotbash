@@ -4,6 +4,30 @@ import type { TextSelection } from "./types";
 
 type ReferenceSpan = TextSelection & { bounds: CellBounds };
 
+export type ReferenceOutline = {
+  bounds: CellBounds;
+  color: string;
+  active: boolean;
+};
+
+export function referenceOutlines(draft: string, point?: TextSelection): ReferenceOutline[] {
+  const outlines = new Map<string, ReferenceOutline>();
+  for (const { start, end, bounds } of referenceSpans(draft)) {
+    const { firstRow, lastRow, firstColumn, lastColumn } = bounds;
+    const key = [firstRow, lastRow, firstColumn, lastColumn].join(",");
+    // After a typed colon the pointed span covers only one endpoint.
+    const active = !!point && start <= point.start && point.end <= end;
+    const existing = outlines.get(key);
+    if (existing) {
+      existing.active ||= active;
+    } else {
+      const color = `var(--formula-reference-${outlines.size % 8 + 1})`;
+      outlines.set(key, { bounds, color, active });
+    }
+  }
+  return [...outlines.values()];
+}
+
 // Scan whole words so a malformed token can't hide references elsewhere in the draft.
 export function referenceSpans(draft: string): ReferenceSpan[] {
   const spans: ReferenceSpan[] = [];

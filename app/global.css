@@ -35,7 +35,7 @@ html::-webkit-scrollbar {
   --color-cell-text: #111;
   --color-gridline: #aaa;
   --color-range-fill: var(--color-gray-200);
-  --color-formula-reference: #2563eb;
+  --color-formula-reference: var(--formula-reference-1);
   --color-validation-fill: var(--color-gray-200);
 
   --animate-divider-marquee: divider-marquee 40s linear infinite;
@@ -55,6 +55,16 @@ html::-webkit-scrollbar {
 
 :root {
   --worksheet-selection-color: var(--color-accent);
+  --formula-reference-1: #2563eb;
+  --formula-reference-2: #dc2626;
+  --formula-reference-3: #9333ea;
+  --formula-reference-4: #c2410c;
+  --formula-reference-5: #0f766e;
+  --formula-reference-6: #be185d;
+  --formula-reference-7: #92400e;
+  --formula-reference-8: #4f46e5;
+  --formula-reference-opacity: 0.08;
+  --formula-reference-active-opacity: 0.12;
 }
 
 @theme inline {
