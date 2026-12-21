@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createEditorSelection } from "../editor-selection.ts";
 import { editorArrow } from "../keyboard-point.ts";
+import { lockDraftReference } from "../reference-locking.ts";
 import { insertReference } from "../reference-insertion.ts";
 import { activeReferenceBounds, pointFromEditor, resumeEditing } from "../point.ts";
 import { bookFromInputs } from "../../tests/helpers.mjs";
@@ -17,6 +18,22 @@ function editor(value, start, end = start) {
     },
   };
 }
+
+test("locking restores only the focused input's caret or selected reference", () => {
+  const selection = createEditorSelection();
+  const cell = editor("=B2", 3);
+  const bar = editor("=B2", 1, 3);
+  for (const input of [cell, bar]) {
+    selection.capture(input);
+    const next = lockDraftReference(input.value, selection.read());
+    selection.request(next.draft, next.selection);
+    input.value = next.draft;
+    selection.sync(input.value);
+    assert.deepEqual(selection.read(), { start: input === cell ? 5 : 1, end: 5 });
+  }
+  assert.equal(cell.focuses, 1);
+  assert.equal(bar.focuses, 1);
+});
 
 test("keyboard ranges in nested arguments restore the caret and calculate in the original cell", () => {
   const book = bookFromInputs(["2", "3", ""], ["4", "5", ""]);

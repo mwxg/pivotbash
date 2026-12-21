@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createEditorSelection } from "./editing/editor-selection";
 import { pointFromEditor, resumeEditing } from "./editing/point";
+import { lockDraftReference } from "./editing/reference-locking";
 import type { CellEdit, TextSelection } from "./editing/types";
 import { createClipboardPayload, preparePasteBlock, type CellClipboard } from "./clipboard";
 import type { FillDirection } from "./fill";
@@ -87,6 +88,14 @@ export function useWorksheet({
     editorSelection.request(draft, selection);
     setEdit((current) => current && resumeEditing(current, draft));
   }, [editorSelection]);
+
+  function lockReference() {
+    if (!editable || !edit || edit.mode === "point") return;
+    const selection = editorSelection.read();
+    if (!selection) return;
+    const next = lockDraftReference(edit.draft, selection);
+    if (next) updateDraft(next.draft, next.selection);
+  }
 
   function pointAt(anchor: CellPosition, extent: CellPosition = anchor) {
     if (!editable || !edit || !sheet.cells[anchor.rowIndex]?.[anchor.columnIndex] ||
@@ -286,7 +295,7 @@ export function useWorksheet({
     },
     actions: {
       selectCell, selectArea, selectRow, selectColumn, selectAll, moveSelection, extendSelection,
-      startEdit, updateDraft, pointAt, finishEdit, clearContents, save,
+      startEdit, updateDraft, lockReference, pointAt, finishEdit, clearContents, save,
       fillDown: () => fill("down"),
       fillRight: () => fill("right"),
       prepareClipboardWrite, clearClipboard, pasteBlock,

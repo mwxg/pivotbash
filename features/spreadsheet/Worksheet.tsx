@@ -113,6 +113,11 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
   function handleEditorKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (!edit || event.ctrlKey || event.metaKey || event.altKey) return;
     const { rowIndex, columnIndex } = edit;
+    if (event.key === "F4" && !event.shiftKey) {
+      event.preventDefault();
+      if (!event.repeat) actions.lockReference();
+      return;
+    }
     if (event.key === "F2" && !event.shiftKey) {
       event.preventDefault();
       startEdit(rowIndex, columnIndex);
