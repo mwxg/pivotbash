@@ -57,7 +57,8 @@ export default function Docs() {
           entries={[
             ["Click a cell", "Insert its address after =, an operator, an opening parenthesis, or a comma."],
             ["Drag across cells", "Insert a range in either direction. Drag past the edge of the worksheet view to scroll."],
-            ["Replace a reference", "After releasing the mouse, click or drag again to replace the blue reference."],
+            ["Shift+Click", "While pointing, extend or shrink the blue range from the first cell you picked. Keep dragging to adjust the endpoint."],
+            ["Replace a reference", "After releasing the mouse, click or drag again without Shift to replace the blue reference."],
             ["Add a reference", "Type an operator or a comma before selecting the next cell or range. Press Enter to finish or Esc to discard the edit."],
           ]}
         />

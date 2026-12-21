@@ -5,6 +5,12 @@ import type { createEditorSelection } from "./editor-selection";
 import { insertReference } from "./reference-insertion.ts";
 import type { CellEdit, TextSelection } from "./types";
 
+export function mousePointAnchor(edit: CellEdit | null, target: CellPosition, shiftKey: boolean) {
+  if (!edit) return null;
+  if (!shiftKey) return target;
+  return edit.mode === "point" ? edit.point.anchor : null;
+}
+
 export function activeReferenceBounds(edit: CellEdit | null) {
   if (edit?.mode !== "point") return undefined;
   const { anchor, extent, referenceSpan } = edit.point;

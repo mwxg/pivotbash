@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
 import type { WorksheetController } from "./useWorksheet";
 import { getCellButton } from "./WorksheetRow";
+import { mousePointAnchor } from "./editing/point";
 
 function scrollStep(distance: number) {
   return Math.sign(distance) * Math.min(24, 4 + Math.abs(distance) / 4);
@@ -33,9 +34,11 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
     event.preventDefault();
     drag.current?.stop();
     // Point before focusing the button, since blurring either editor commits its draft.
-    const pointing = Boolean(cell && state.edit && event.type === "mousedown" &&
-      !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey &&
-      actions.pointAt(cell.position));
+    const referenceAnchor = cell && event.type === "mousedown" &&
+      !event.ctrlKey && !event.metaKey && !event.altKey
+      ? mousePointAnchor(state.edit, cell.position, event.shiftKey)
+      : null;
+    const pointing = !!(cell && referenceAnchor && actions.pointAt(referenceAnchor, cell.position));
 
     if (axis === "all") {
       if (state.edit) actions.finishEdit(true, true);
@@ -48,7 +51,7 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
     const start = cell?.position ?? (axis === "row"
       ? { rowIndex: index, columnIndex: 0 }
       : { rowIndex: 0, columnIndex: index });
-    const anchor = event.shiftKey ? state.activeCell : start;
+    const anchor = pointing && referenceAnchor ? referenceAnchor : event.shiftKey ? state.activeCell : start;
     let extent = start;
 
     function selectExtent() {
@@ -67,7 +70,7 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
           .querySelector("button")?.focus({ preventScroll: true });
       }
       selectExtent();
-    } else if (event.shiftKey) {
+    } else if (!pointing && event.shiftKey) {
       if (state.edit) actions.finishEdit(true, true);
       else actions.focusWorksheet();
       actions.selectArea(anchor, extent);

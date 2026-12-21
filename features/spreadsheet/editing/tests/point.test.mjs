@@ -1,11 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeReferenceBounds, pointReference, resumeEditing } from "../point.ts";
+import { activeReferenceBounds, mousePointAnchor, pointReference, resumeEditing } from "../point.ts";
 
 const a1 = { rowIndex: 0, columnIndex: 0 };
 const b5 = { rowIndex: 4, columnIndex: 1 };
 const c1 = { rowIndex: 0, columnIndex: 2 };
 const caret = start => ({ start, end: start });
+
+test("Shift+Click extends only an active reference and keeps its original anchor", () => {
+  const edit = { ...c1, mode: "enter", draft: "=SUM(" };
+  assert.equal(mousePointAnchor(null, a1, true), null);
+  assert.equal(mousePointAnchor(edit, a1, true), null);
+  assert.equal(mousePointAnchor({ ...edit, mode: "edit" }, a1, true), null);
+  const first = pointReference(edit, caret(5), b5);
+  const extend = (current, target) =>
+    pointReference(current, null, mousePointAnchor(current, target, true), target);
+  const reverse = extend(first, a1);
+  assert.equal(reverse.draft, "=SUM(A1:B5");
+  const across = extend(reverse, { rowIndex: 19, columnIndex: 2 });
+  assert.equal(across.draft, "=SUM(B5:C20");
+  assert.equal(extend(across, b5).draft, "=SUM(B5");
+  assert.equal(mousePointAnchor(across, a1, false), a1);
+});
 
 test("only the active reference is highlighted, from a single cell through a reverse drag", () => {
   const edit = { ...c1, mode: "enter", draft: "=SUM(D1:D3," };
