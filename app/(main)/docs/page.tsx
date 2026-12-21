@@ -41,9 +41,7 @@ export default function Docs() {
       <section>
         <h2 className="font-sans text-3xl font-semibold text-heading">Formula editing</h2>
         <p className="mt-2">
-          Build a formula in a cell or the formula bar. To total A1 through A5, select B1 and
-          type <code>=SUM(</code>. Drag from A1 to A5, type <code>)</code> and press Enter
-          to save <code>=SUM(A1:A5)</code> in B1.
+          Build a formula in a cell or the formula bar.
         </p>
         <ReferenceGroup
           title="Editing modes"
