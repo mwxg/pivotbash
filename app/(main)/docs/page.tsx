@@ -70,8 +70,9 @@ export default function Docs() {
             ["Shift + Arrow", "In Point mode, keep the first cell fixed and move the other end of the range."],
             ["F2", "Stop pointing and edit the formula text."],
             ["F4", "Cycle the locks on the pointed reference, the selected address or range, or the address at the text cursor."],
-            ["Enter or Tab", "Confirm the formula and move down or right. Hold Shift to move up or left."],
-            ["Esc", "Discard the entire edit and restore the original cell contents."],
+            ["Enter", "Confirm the formula and move down, even when suggestions are open. Hold Shift to move up."],
+            ["Tab", "Accept the highlighted function. With suggestions closed, confirm the formula and move right. Shift + Tab confirms and moves left."],
+            ["Esc", "Dismiss suggestions first. With suggestions closed, discard the edit and restore the original cell contents."],
           ]}
         />
         <ReferenceGroup
@@ -107,6 +108,16 @@ export default function Docs() {
           Start a formula with = and separate arguments with commas. For example, =SUM(A1:A5,10)
           adds 10 to the total of cells A1 through A5.
         </p>
+        <ReferenceGroup
+          title="Function autocomplete"
+          entries={[
+            ["Find a function", "Start typing a function name in a formula, either in the cell or in the formula bar. Suggestions narrow as you type and ignore capitalization."],
+            ["↑ or ↓", "Highlight a suggestion to read its description. Moving past either end wraps around the list."],
+            ["Tab or click", "Press Tab to insert the highlighted function, or click a suggestion. The cursor moves inside the opening parenthesis so you can enter arguments."],
+            ["Enter", "Commit the current draft without accepting a suggestion."],
+            ["Esc", "Close the list and keep editing. Press Esc again to cancel the edit."],
+          ]}
+        />
         <ReferenceGroup
           title="Math functions"
           entries={[
@@ -149,8 +160,8 @@ export default function Docs() {
             ["F4", "Cycle reference locks while editing a formula."],
             ["Ctrl + F2", "Move the cursor to the end of the formula bar."],
             ["Enter", "Confirm the edit and move down. Hold Shift to move up."],
-            ["Tab", "Confirm the edit and move right. Hold Shift to move left."],
-            ["Esc", "Cancel the current edit."],
+            ["Tab", "Accept a function suggestion if the list is open. Otherwise, confirm the edit and move right. Shift + Tab confirms and moves left."],
+            ["Esc", "Dismiss the suggestion list if open. Otherwise, cancel the current edit."],
             ["Delete", "Clear the contents of the selected cells."],
           ]}
         />

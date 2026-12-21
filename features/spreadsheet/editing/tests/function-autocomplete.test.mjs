@@ -3,10 +3,29 @@ import test from "node:test";
 import { autocompleteKey, editorQuery, functionQuery, insertFunction } from "../function-autocomplete.ts";
 import { createEditorSelection } from "../editor-selection.ts";
 import { editorArrow } from "../keyboard-point.ts";
-import { resumeEditing } from "../point.ts";
+import { lockPointReference, pointReference, resumeEditing } from "../point.ts";
+import { worksheetReferences } from "../reference-highlighting.ts";
+import { bookFromInputs } from "../../tests/helpers.mjs";
 
 const query = (draft, caret = draft.length) => functionQuery(draft, { start: caret, end: caret });
 const names = draft => query(draft)?.matches.map(item => item.name);
+
+test("nested completion preserves earlier highlights and supports pointing, F4 and calculation", () => {
+  const edit = { mode: "enter", draft: "=SUM(A1:A2,ma", rowIndex: 0, columnIndex: 2 };
+  const original = worksheetReferences(edit, 2);
+  const next = insertFunction(edit.draft, query(edit.draft), 0);
+  const accepted = resumeEditing(edit, next.draft);
+  assert.deepEqual(worksheetReferences(accepted, 2), original);
+  const start = { rowIndex: 0, columnIndex: 1 };
+  const end = { rowIndex: 1, columnIndex: 1 };
+  const pointed = pointReference(accepted, next.selection, start, end);
+  const locked = lockPointReference(pointed);
+  assert.deepEqual(worksheetReferences(locked, 2), worksheetReferences(pointed, 2));
+  const formula = locked.draft + "))";
+  assert.equal(formula, "=SUM(A1:A2,MAX($B$1:$B$2))");
+  const book = bookFromInputs(["2", "3", formula], ["4", "5", ""]);
+  assert.equal(book.sheets[0].cells[0][2].value, 11);
+});
 
 test("Tab restores the active editor and hands arrows back to pointing or text editing", () => {
   for (const mode of ["enter", "edit"]) {
