@@ -39,6 +39,37 @@ export default function Docs() {
       </div>
 
       <section>
+        <h2 className="font-sans text-3xl font-semibold text-heading">Formula editing</h2>
+        <p className="mt-2">
+          Build a formula in a cell or the formula bar. To total A1 through A5, select B1 and
+          type <code>=SUM(</code>. Drag from A1 to A5, type <code>)</code> and press Enter
+          to save <code>=SUM(A1:A5)</code> in B1.
+        </p>
+        <ReferenceGroup
+          title="Editing modes"
+          entries={[
+            ["Ready", "Navigate the worksheet and select cells."],
+            ["Enter", "Start typing to replace the contents of the active cell."],
+            ["Edit", "Press F2 to edit the current contents. Use the arrow keys to move the text cursor."],
+            ["Point", "Choose a reference with the mouse. The blue outline marks the reference while the green outline stays on the cell you’re editing."],
+          ]}
+        />
+        <ReferenceGroup
+          title="Mouse controls"
+          entries={[
+            ["Click a cell", "Insert its address after =, an operator, an opening parenthesis, or a comma."],
+            ["Drag across cells", "Insert a range in either direction. Drag past the edge of the worksheet view to scroll."],
+            ["Replace a reference", "After releasing the mouse, click or drag again to replace the blue reference."],
+            ["Add a reference", "Type an operator or a comma before selecting the next cell or range. Press Enter to finish or Esc to discard the edit."],
+          ]}
+        />
+      </section>
+
+      <div className="my-8">
+        <DividerMarquee />
+      </div>
+
+      <section>
         <h2 className="font-sans text-3xl font-semibold text-heading">Functions</h2>
         <p className="mt-2">
           Start a formula with = and separate arguments with commas. For example, =SUM(A1:A5,10)

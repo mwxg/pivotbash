@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createEditorSelection } from "./editing/editor-selection";
-import { pointReference, resumeEditing } from "./editing/point";
+import { pointFromEditor, resumeEditing } from "./editing/point";
 import type { CellEdit, TextSelection } from "./editing/types";
 import { createClipboardPayload, preparePasteBlock, type CellClipboard } from "./clipboard";
 import type { FillDirection } from "./fill";
@@ -91,11 +91,8 @@ export function useWorksheet({
   function pointAt(anchor: CellPosition, extent: CellPosition = anchor) {
     if (!editable || !edit || !sheet.cells[anchor.rowIndex]?.[anchor.columnIndex] ||
         !sheet.cells[extent.rowIndex]?.[extent.columnIndex]) return false;
-    const next = pointReference(edit, editorSelection.read(), anchor, extent);
+    const next = pointFromEditor(edit, editorSelection, anchor, extent);
     if (!next) return false;
-
-    const caret = next.point.referenceSpan.end;
-    editorSelection.request(next.draft, { start: caret, end: caret });
     setEdit(next);
     return true;
   }

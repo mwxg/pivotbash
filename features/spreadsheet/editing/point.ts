@@ -1,6 +1,7 @@
 import type { CellPosition } from "../cell";
 import { parseReference } from "../formulas/references.ts";
 import { cellBounds } from "../ranges.ts";
+import type { createEditorSelection } from "./editor-selection";
 import { insertReference } from "./reference-insertion.ts";
 import type { CellEdit, TextSelection } from "./types";
 
@@ -37,6 +38,19 @@ export function pointReference(
     previousMode: edit.mode === "point" ? edit.previousMode : edit.mode,
     point: { anchor, extent, referenceSpan: insertion.referenceSpan },
   } satisfies CellEdit;
+}
+
+export function pointFromEditor(
+  edit: CellEdit,
+  editor: ReturnType<typeof createEditorSelection>,
+  anchor: CellPosition,
+  extent: CellPosition = anchor,
+) {
+  const next = pointReference(edit, editor.read(), anchor, extent);
+  if (!next) return null;
+  const caret = next.point.referenceSpan.end;
+  editor.request(next.draft, { start: caret, end: caret });
+  return next;
 }
 
 export function resumeEditing(
