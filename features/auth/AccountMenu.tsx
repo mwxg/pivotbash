@@ -47,17 +47,17 @@ export default function AccountMenu({
   }, [open]);
 
   return (
-    <div ref={container} className="relative">
+    <div ref={container} className="relative min-w-0">
       <button
         ref={trigger}
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={`${className} cursor-pointer aria-expanded:bg-nav-highlight`}
+        className={`${className} max-w-full cursor-pointer aria-expanded:bg-nav-highlight`}
       >
-        <User size={18} aria-hidden />
-        {name}
-        <ChevronDown size={16} aria-hidden />
+        <User size={18} className="shrink-0" aria-hidden />
+        <span className="truncate" title={name}>{name}</span>
+        <ChevronDown size={16} className="shrink-0" aria-hidden />
       </button>
       {open && (
         <div className="absolute right-0 top-full z-50 mt-1 w-40 border border-divider bg-page p-1 text-sm shadow-md">

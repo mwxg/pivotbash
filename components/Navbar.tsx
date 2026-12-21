@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  { href: "/", label: "PivotBash", icon: House },
   { href: "/ranked", label: "Ranked", icon: Trophy },
   { href: "/solo", label: "Solo", icon: BookBookmark },
   { href: "/sandbox", label: "Sandbox", icon: MoundShovel },
@@ -26,27 +25,35 @@ export default function Navbar({ account }: NavbarProps) {
   return (
     <nav
       aria-label="Main"
-      className="flex flex-wrap justify-center border-b border-divider text-sm font-medium text-navigation sm:text-base"
+      className="grid grid-cols-[auto_1fr] border-b border-divider text-sm font-medium text-navigation sm:text-base md:grid-cols-[1fr_auto_1fr]"
     >
-      {links.map(({ href, label, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={pathname === href ? "page" : undefined}
-          className={itemStyle}
-        >
-          <Icon size={18} aria-hidden />
-          {label}
-        </Link>
-      ))}
-      {account?.name ? (
-        <AccountMenu name={account.name} className={itemStyle} />
-      ) : (
-        <Link href={account ? "/sign-up" : "/sign-in"} className={itemStyle}>
-          <AccountIcon size={18} aria-hidden />
-          {account ? "Finish registration" : "Sign in"}
-        </Link>
-      )}
+      <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className={`${itemStyle} justify-self-start`}>
+        <House size={18} aria-hidden />
+        PivotBash
+      </Link>
+      <div className="col-span-full row-start-2 flex flex-wrap justify-center md:col-span-1 md:row-start-1 md:col-start-2">
+        {links.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={pathname === href ? "page" : undefined}
+            className={itemStyle}
+          >
+            <Icon size={18} aria-hidden />
+            {label}
+          </Link>
+        ))}
+      </div>
+      <div className="flex min-w-0 justify-end">
+        {account?.name ? (
+          <AccountMenu name={account.name} className={itemStyle} />
+        ) : (
+          <Link href={account ? "/sign-up" : "/sign-in"} className={itemStyle}>
+            <AccountIcon size={18} aria-hidden />
+            {account ? "Finish registration" : "Sign in"}
+          </Link>
+        )}
+      </div>
     </nav>
   );
 }
