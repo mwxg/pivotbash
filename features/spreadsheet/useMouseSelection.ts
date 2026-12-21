@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
+import { useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
 import type { WorksheetController } from "./useWorksheet";
 import { getCellButton } from "./WorksheetRow";
 
@@ -7,8 +7,14 @@ function scrollStep(distance: number) {
 }
 
 export function useMouseSelection({ state, actions }: WorksheetController) {
-  const stopDrag = useRef<(() => void) | null>(null);
-  useEffect(() => () => stopDrag.current?.(), []);
+  const drag = useRef<{ pointing: boolean; stop: () => void } | null>(null);
+  const pointAt = useRef(actions.pointAt);
+  useLayoutEffect(() => {
+    // Window listeners outlive the render that started the drag. Use the latest reference span.
+    pointAt.current = actions.pointAt;
+    if (drag.current?.pointing && state.edit?.mode !== "point") drag.current.stop();
+  }, [actions.pointAt, state.edit?.mode]);
+  useLayoutEffect(() => () => drag.current?.stop(), []);
 
   return function handleSelection(event: ReactMouseEvent<HTMLTableElement>) {
     // mouse selection starts on press 
@@ -25,11 +31,11 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
     if (!viewport || !corner || (!cell && !axis)) return;
 
     event.preventDefault();
-    stopDrag.current?.();
+    drag.current?.stop();
     // Point before focusing the button, since blurring either editor commits its draft.
-    if (cell && state.edit && event.type === "mousedown" &&
-        !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey &&
-        actions.pointAt(cell.position)) return;
+    const pointing = Boolean(cell && state.edit && event.type === "mousedown" &&
+      !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey &&
+      actions.pointAt(cell.position));
 
     if (axis === "all") {
       if (state.edit) actions.finishEdit(true, true);
@@ -46,7 +52,9 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
     let extent = start;
 
     function selectExtent() {
-      if (axis === "row") actions.selectRow(anchor.rowIndex, extent.rowIndex, anchor);
+      if (pointing) {
+        if (!pointAt.current(anchor, extent)) stop();
+      } else if (axis === "row") actions.selectRow(anchor.rowIndex, extent.rowIndex, anchor);
       else if (axis === "column") actions.selectColumn(anchor.columnIndex, extent.columnIndex, anchor);
       else actions.selectArea(anchor, extent);
     }
@@ -63,7 +71,7 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
       if (state.edit) actions.finishEdit(true, true);
       else actions.focusWorksheet();
       actions.selectArea(anchor, extent);
-    } else {
+    } else if (!pointing) {
       button.focus();
       actions.selectCell(anchor.rowIndex, anchor.columnIndex);
     }
@@ -113,11 +121,13 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
       const td = target?.closest("td");
       if (!td || !table.contains(td)) return;
       const button = td.querySelector("button");
-      const next = button && getCellButton(button);
+      // The edited cell has an input instead of a button but can still end a range.
+      const next = button ? getCellButton(button)?.position :
+        pointing && td.querySelector("input") ? state.edit : null;
       if (!next) return;
-      const { rowIndex, columnIndex } = next.position;
+      const { rowIndex, columnIndex } = next;
       if (rowIndex === extent.rowIndex && columnIndex === extent.columnIndex) return;
-      extent = next.position;
+      extent = { rowIndex, columnIndex };
       selectExtent();
     };
 
@@ -131,7 +141,7 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
     function release(event: MouseEvent) {
       if (event.button !== 0) return;
       // A fast drag can finish before the next animation frame.
-      if (frame) {
+      if (frame || event.clientX !== x || event.clientY !== y) {
         cancelAnimationFrame(frame);
         x = event.clientX;
         y = event.clientY;
@@ -145,10 +155,10 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
       window.removeEventListener("mousemove", move);
       window.removeEventListener("mouseup", release);
       window.removeEventListener("blur", stop);
-      stopDrag.current = null;
+      drag.current = null;
     }
 
-    stopDrag.current = stop;
+    drag.current = { pointing, stop };
     window.addEventListener("mousemove", move);
     window.addEventListener("mouseup", release);
     window.addEventListener("blur", stop);

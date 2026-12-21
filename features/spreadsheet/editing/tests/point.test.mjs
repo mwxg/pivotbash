@@ -32,6 +32,26 @@ test("pointing keeps the original edit cell and replaces the active reference ac
   assert.equal(edit.draft, "=SUM(");
 });
 
+test("dragging across the anchor replaces changing address widths and preserves the suffix", () => {
+  const edit = { ...c1, mode: "edit", draft: "=SUM(,10)*2" };
+  const aa12 = { rowIndex: 11, columnIndex: 26 };
+  let point = pointReference(edit, caret(5), b5);
+  for (const [extent, address] of [[aa12, "B5:AA12"], [a1, "A1:B5"], [b5, "B5"], [c1, "B1:C5"]]) {
+    point = pointReference(point, caret(point.point.referenceSpan.end), b5, extent);
+    assert.equal(point.draft, `=SUM(${address},10)*2`);
+    assert.deepEqual(point.point, { anchor: b5, extent, referenceSpan: { start: 5, end: 5 + address.length } });
+  }
+});
+
+test("dragging a second endpoint preserves the typed start and earlier ranges", () => {
+  const edit = { ...c1, mode: "enter", draft: "=SUM(A1:A3, $B$1:" };
+  const first = pointReference(edit, caret(edit.draft.length), a1);
+  const last = pointReference(first, null, a1, b5);
+  assert.equal(last.draft, "=SUM(A1:A3, $B$1:B5");
+  assert.equal(last.mode, "point");
+  assert.deepEqual(resumeEditing(last, last.draft + ")"), { ...edit, draft: "=SUM(A1:A3, $B$1:B5)" });
+});
+
 test("typing returns to the previous mode and the next reference starts at the new caret", () => {
   for (const mode of ["enter", "edit"]) {
     const first = pointReference({ ...c1, mode, draft: "=" }, caret(1), a1);
