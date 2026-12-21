@@ -35,6 +35,7 @@ html::-webkit-scrollbar {
   --color-cell-text: #111;
   --color-gridline: #aaa;
   --color-range-fill: var(--color-gray-200);
+  --color-formula-reference: #2563eb;
   --color-validation-fill: var(--color-gray-200);
 
   --animate-divider-marquee: divider-marquee 40s linear infinite;

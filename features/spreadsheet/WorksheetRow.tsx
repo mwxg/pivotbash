@@ -11,6 +11,10 @@ type WorksheetRowProps = {
   selectedLast?: number;
   selectedTop: boolean;
   selectedBottom: boolean;
+  referenceFirst?: number;
+  referenceLast?: number;
+  referenceTop: boolean;
+  referenceBottom: boolean;
   clipboardFirst?: number;
   clipboardLast?: number;
   clipboardTop: boolean;
@@ -70,6 +74,10 @@ export const WorksheetRow = memo(function WorksheetRow({
   selectedLast,
   selectedTop,
   selectedBottom,
+  referenceFirst,
+  referenceLast,
+  referenceTop,
+  referenceBottom,
   clipboardFirst,
   clipboardLast,
   clipboardTop,
@@ -114,7 +122,10 @@ export const WorksheetRow = memo(function WorksheetRow({
           rowIndex >= range.firstRow && rowIndex <= range.lastRow &&
           containsColumn(columnIndex, range.firstColumn, range.lastColumn)
         );
-        const background = isSelected && !isActive ? "bg-range-fill" : highlighted ? "bg-validation-fill" : "";
+        const referenced = containsColumn(columnIndex, referenceFirst, referenceLast);
+        const background = referenced ? "bg-formula-reference/10" :
+          isSelected && !isActive ? "bg-range-fill" : highlighted ? "bg-validation-fill" : "";
+        const referenceEdges = referenced && outlineEdges(columnIndex, referenceFirst, referenceLast, referenceTop, referenceBottom, 2);
         const selectedEdges = outlineEdges(columnIndex, selectedFirst, selectedLast, selectedTop, selectedBottom, 2);
         const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom, 1);
         const address = cellAddress(rowIndex, columnIndex);
@@ -128,6 +139,12 @@ export const WorksheetRow = memo(function WorksheetRow({
             className={`relative border border-gridline p-0 ${background}`}
           >
             <div className="relative">
+              {referenceEdges && (
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -inset-px z-5 border-formula-reference ${referenceEdges}`}
+                />
+              )}
               {selectedEdges && (
                 <span
                   aria-hidden="true"

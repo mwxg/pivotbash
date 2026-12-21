@@ -1,11 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pointReference, resumeEditing } from "../point.ts";
+import { activeReferenceBounds, pointReference, resumeEditing } from "../point.ts";
 
 const a1 = { rowIndex: 0, columnIndex: 0 };
 const b5 = { rowIndex: 4, columnIndex: 1 };
 const c1 = { rowIndex: 0, columnIndex: 2 };
 const caret = start => ({ start, end: start });
+
+test("only the active reference is highlighted, from a single cell through a reverse drag", () => {
+  const edit = { ...c1, mode: "enter", draft: "=SUM(D1:D3," };
+  assert.equal(activeReferenceBounds(null), undefined);
+  assert.equal(activeReferenceBounds(edit), undefined);
+  const first = pointReference(edit, caret(edit.draft.length), b5);
+  assert.deepEqual(activeReferenceBounds(first), { firstRow: 4, lastRow: 4, firstColumn: 1, lastColumn: 1 });
+  const drag = pointReference(first, null, b5, a1);
+  assert.deepEqual(activeReferenceBounds(drag), { firstRow: 0, lastRow: 4, firstColumn: 0, lastColumn: 1 });
+  assert.equal(activeReferenceBounds(resumeEditing(drag, drag.draft + ")")), undefined);
+});
+
+test("pointing at either endpoint highlights the complete range including the typed endpoint", () => {
+  const edit = { ...c1, mode: "edit", draft: "=SUM($A$1 : " };
+  const expected = { firstRow: 0, lastRow: 4, firstColumn: 0, lastColumn: 1 };
+  assert.deepEqual(activeReferenceBounds(pointReference(edit, caret(edit.draft.length), c1, b5)), expected);
+  const replace = { ...edit, draft: "=SUM(C3 : B$5)" };
+  assert.deepEqual(activeReferenceBounds(pointReference(replace, { start: 5, end: 7 }, a1)), expected);
+});
 
 test("successive cell picks replace only the pointed argument until an operator is typed", () => {
   const edit = { ...c1, mode: "edit", draft: "=SUM(A1,)+2" };
