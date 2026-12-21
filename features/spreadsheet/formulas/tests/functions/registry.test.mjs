@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { formulaError } from "../../errors.ts";
 import { evaluateFormula } from "../../evaluator.ts";
-import { createFunctionRegistry } from "../../functions/registry.ts";
+import { createFunctionRegistry, functionCatalog, spreadsheetFunctions } from "../../functions/registry.ts";
+
+test("the autocomplete catalog lists each registered function with its description in alphabetical order", () => {
+  assert.deepEqual(functionCatalog.map(item => item.name), [...spreadsheetFunctions.keys()].sort());
+  for (const { name, description } of functionCatalog) {
+    assert.ok(description.trim());
+    assert.equal(description, spreadsheetFunctions.get(name).description);
+  }
+});
 import { parseFormula } from "../../parser.ts";
 
 const first = {

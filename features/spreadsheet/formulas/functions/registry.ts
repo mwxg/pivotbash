@@ -13,3 +13,7 @@ export function createFunctionRegistry(definitions: readonly FormulaFunction[]):
 }
 
 export const spreadsheetFunctions = createFunctionRegistry([sum, average, min, max, count, countA]);
+
+export const functionCatalog = Array.from(spreadsheetFunctions, ([name, { description }]) => ({
+  name, description,
+})).sort((a, b) => a.name.localeCompare(b.name, "en"));
