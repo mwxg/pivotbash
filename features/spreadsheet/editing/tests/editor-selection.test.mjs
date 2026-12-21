@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createEditorSelection } from "../editor-selection.ts";
+import { editorArrow } from "../keyboard-point.ts";
 import { insertReference } from "../reference-insertion.ts";
 import { activeReferenceBounds, pointFromEditor, resumeEditing } from "../point.ts";
 import { bookFromInputs } from "../../tests/helpers.mjs";
@@ -16,6 +17,57 @@ function editor(value, start, end = start) {
     },
   };
 }
+
+test("keyboard ranges in nested arguments restore the caret and calculate in the original cell", () => {
+  const book = bookFromInputs(["2", "3", ""], ["4", "5", ""]);
+  const sheet = book.sheets[0];
+  const selection = createEditorSelection();
+  let current = { rowIndex: 1, columnIndex: 2, draft: "=SUM(", mode: "enter" };
+  const input = editor(current.draft, current.draft.length);
+  selection.capture(input);
+  const left = { rowIndex: 0, columnIndex: -1 };
+  const up = { rowIndex: -1, columnIndex: 0 };
+
+  function point(direction, shift = false) {
+    const { anchor, extent } = editorArrow(sheet, current, selection.read(), direction, shift);
+    current = pointFromEditor(current, selection, anchor, extent);
+    input.value = current.draft;
+    selection.sync(current.draft);
+    assert.deepEqual(selection.read(), { start: input.value.length, end: input.value.length });
+  }
+
+  point(left);
+  point(left);
+  point(up, true);
+  assert.equal(input.value, "=SUM(A1:A2");
+  input.value += ",MAX(";
+  input.setSelectionRange(input.value.length, input.value.length);
+  selection.capture(input);
+  current = resumeEditing(current, input.value);
+  point(left);
+  point(up, true);
+  const edit = resumeEditing(current, input.value + "))");
+  assert.equal(edit.draft, "=SUM(A1:A2,MAX(B1:B2))");
+  const result = pasteCells(book, 0, edit.rowIndex, edit.columnIndex, [[editCell(sheet.cells[1][2], edit.draft)]]);
+  assert.equal(result.sheets[0].cells[1][2].value, 11);
+});
+
+test("returning to Edit mode keeps the pointed formula and restores native arrows", () => {
+  const selection = createEditorSelection();
+  const input = editor("=", 1);
+  selection.capture(input);
+  const initial = { rowIndex: 0, columnIndex: 1, draft: "=", mode: "enter" };
+  const pointed = pointFromEditor(initial, selection, { rowIndex: 0, columnIndex: 0 });
+  input.value = pointed.draft;
+  selection.sync(input.value);
+  const text = resumeEditing(pointed, pointed.draft, "edit");
+  assert.deepEqual(text, { ...initial, draft: "=A1", mode: "edit" });
+  assert.equal(activeReferenceBounds(text), undefined);
+  const sheet = bookFromInputs(["1", ""]).sheets[0];
+  const left = { rowIndex: 0, columnIndex: -1 };
+  assert.equal(editorArrow(sheet, text, selection.read(), left), "native");
+  assert.equal(editorArrow(sheet, text, selection.read(), left, true), "native");
+});
 
 test("a reverse drag in the formula bar replaces selected text and commits to the original cell", () => {
   const book = bookFromInputs(["2", "3", "=SUM(A1)+1"], ["4", "5", ""]);

@@ -41,25 +41,37 @@ export default function Docs() {
       <section>
         <h2 className="font-sans text-3xl font-semibold text-heading">Formula editing</h2>
         <p className="mt-2">
-          Build a formula in a cell or the formula bar.
+          Build a formula in a cell or the formula bar. While pointing, you can switch between
+          the mouse and keyboard. Type an operator or a comma to finish the current reference
+          and start another.
         </p>
         <ReferenceGroup
           title="Editing modes"
           entries={[
             ["Ready", "Navigate the worksheet and select cells."],
             ["Enter", "Start typing to replace the contents of the active cell."],
-            ["Edit", "Press F2 to edit the current contents. Use the arrow keys to move the text cursor."],
-            ["Point", "Choose a reference with the mouse. The blue outline marks the reference while the green outline stays on the cell you’re editing."],
+            ["Edit", "Press F2 or click the formula bar to edit text. Arrow keys move the cursor and Shift + Arrow selects text."],
+            ["Point", "Choose a reference with the mouse or arrow keys."],
+          ]}
+        />
+        <ReferenceGroup
+          title="Keyboard controls"
+          entries={[
+            ["Arrow keys", "In Enter mode, press an arrow after =, an operator, an opening parenthesis, a comma, or a colon to pick a cell next to the one you’re editing."],
+            ["Arrow keys in Point mode", "Move the reference one cell. If you selected a range, move from its last endpoint and return to a single cell."],
+            ["Shift + Arrow", "In Point mode, keep the first cell fixed and move the other end of the range."],
+            ["F2", "Stop pointing and edit the formula text."],
+            ["Enter or Tab", "Confirm the formula and move down or right. Hold Shift to move up or left."],
+            ["Esc", "Discard the entire edit and restore the original cell contents."],
           ]}
         />
         <ReferenceGroup
           title="Mouse controls"
           entries={[
             ["Click a cell", "Insert its address after =, an operator, an opening parenthesis, or a comma."],
-            ["Drag across cells", "Insert a range in either direction. Drag past the edge of the worksheet view to scroll."],
+            ["Drag across cells", "Insert a range in either direction."],
             ["Shift+Click", "While pointing, extend or shrink the blue range from the first cell you picked. Keep dragging to adjust the endpoint."],
             ["Replace a reference", "After releasing the mouse, click or drag again without Shift to replace the blue reference."],
-            ["Add a reference", "Type an operator or a comma before selecting the next cell or range. Press Enter to finish or Esc to discard the edit."],
           ]}
         />
       </section>
@@ -98,7 +110,7 @@ export default function Docs() {
 
       <section>
         <h2 className="font-sans text-3xl font-semibold text-heading">Keyboard shortcuts</h2>
-        <p className="mt-2">Select a worksheet cell to use these shortcuts.</p>
+        <p className="mt-2">Use these navigation shortcuts when no cell is being edited.</p>
         <ReferenceGroup
           title="Navigation and selection"
           entries={[
