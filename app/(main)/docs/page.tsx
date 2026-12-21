@@ -1,31 +1,12 @@
+import Link from "next/link";
 import { DividerMarquee } from "@/components/DividerMarquee";
+import { DocsPage, ReferenceGroup } from "./DocsPage";
 
 export const metadata = { title: "PivotBash docs" };
 
-type ReferenceGroupProps = {
-  title: string;
-  entries: [string, string][];
-};
-
-function ReferenceGroup({ title, entries }: ReferenceGroupProps) {
-  return (
-    <section className="mt-8">
-      <h3 className="font-sans text-xl font-semibold text-heading">{title}</h3>
-      <dl className="mt-3 divide-y divide-divider">
-        {entries.map(([term, meaning]) => (
-          <div key={term} className="grid grid-cols-[minmax(0,36%)_1fr] items-baseline gap-3 py-2.5 sm:grid-cols-[13rem_1fr]">
-            <dt className="font-semibold text-accent [overflow-wrap:anywhere]">{term}</dt>
-            <dd>{meaning}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
 export default function Docs() {
   return (
-    <article className="mx-auto max-w-4xl px-5 py-12 text-left font-mono text-sm leading-6 sm:px-10 sm:py-16 sm:text-base sm:leading-7">
+    <DocsPage current="Overview">
       <header>
         <h1 className="font-sans text-5xl font-bold tracking-tight text-heading sm:text-6xl">PivotBash</h1>
         <p className="mt-4">
@@ -105,8 +86,11 @@ export default function Docs() {
       <section>
         <h2 className="font-sans text-3xl font-semibold text-heading">Functions</h2>
         <p className="mt-2">
-          Start a formula with = and separate arguments with commas. For example, =SUM(A1:A5,10)
-          adds 10 to the total of cells A1 through A5.
+          Visit the{" "}
+          <Link href="/docs/functions" className="font-semibold text-accent underline underline-offset-4">
+            Functions page
+          </Link>{" "}
+          to see which functions PivotBash supports, what arguments they accept, and what they return.
         </p>
         <ReferenceGroup
           title="Function autocomplete"
@@ -116,22 +100,6 @@ export default function Docs() {
             ["Tab or click", "Press Tab to insert the highlighted function, or click a suggestion. The cursor moves inside the opening parenthesis so you can enter arguments."],
             ["Enter", "Commit the current draft without accepting a suggestion."],
             ["Esc", "Close the list and keep editing. Press Esc again to cancel the edit."],
-          ]}
-        />
-        <ReferenceGroup
-          title="Math functions"
-          entries={[
-            ["SUM", "Adds numbers and skips blanks, text, and booleans in referenced cells."],
-          ]}
-        />
-        <ReferenceGroup
-          title="Statistical functions"
-          entries={[
-            ["AVERAGE", "Returns the arithmetic mean. Zero counts toward the average, but blank cells are skipped."],
-            ["MIN", "Returns the smallest number."],
-            ["MAX", "Returns the largest number."],
-            ["COUNT", "Counts numeric values, including zero. Numbers stored as text are skipped."],
-            ["COUNTA", "Counts nonempty values, including text, booleans, and errors."],
           ]}
         />
       </section>
@@ -190,7 +158,7 @@ export default function Docs() {
         <ReferenceGroup
           title="Formulas and references"
           entries={[
-            ["#NAME?", "PivotBash doesn’t recognize a function. Check its spelling and the list of supported functions above."],
+            ["#NAME?", "PivotBash doesn’t recognize a function. Check its spelling on the Functions page."],
             ["#VALUE!", "Check for missing parentheses, the wrong number of arguments, or text used in arithmetic."],
             ["#REF!", "A reference is invalid. Check whether copying or filling moved a reference outside the worksheet."],
             ["#CIRC!", "A formula depends on itself, directly or through other cells. Check whether a range includes the cell containing the formula."],
@@ -205,6 +173,6 @@ export default function Docs() {
           ]}
         />
       </section>
-    </article>
+    </DocsPage>
   );
 }
