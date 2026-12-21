@@ -1,7 +1,7 @@
 import { functionCatalog } from "../formulas/functions/registry.ts";
 import { parseReference } from "../formulas/references.ts";
 import { canInsertReference } from "./reference-insertion.ts";
-import type { TextSelection } from "./types";
+import type { CellEdit, TextSelection } from "./types";
 
 export function functionQuery(draft: string, selection: TextSelection | null) {
   if (!draft.startsWith("=") || !selection || selection.start !== selection.end) return null;
@@ -26,6 +26,28 @@ export function functionQuery(draft: string, selection: TextSelection | null) {
 }
 
 export type FunctionQuery = NonNullable<ReturnType<typeof functionQuery>>;
+
+export function editorQuery(edit: CellEdit | null, selection: TextSelection | null, composing: boolean) {
+  if (!edit || edit.mode === "point" || composing) return null;
+  return functionQuery(edit.draft, selection);
+}
+
+type MenuKey = Pick<KeyboardEvent, "key" | "shiftKey" | "ctrlKey" | "altKey" | "metaKey">;
+
+// Only a visible menu owns these keys. Enter always reaches the editor's commit handler.
+export function autocompleteKey(event: MenuKey, count: number, index: number) {
+  if (!count || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return null;
+  switch (event.key) {
+    case "ArrowUp": return { type: "select", index: (index + count - 1) % count } as const;
+    case "ArrowDown": return { type: "select", index: (index + 1) % count } as const;
+    case "Tab": return { type: "accept" } as const;
+    case "Escape": return { type: "dismiss" } as const;
+    case "ArrowLeft":
+    case "ArrowRight": return { type: "caret" } as const;
+    case "F2": return { type: "edit" } as const;
+    default: return null;
+  }
+}
 
 export function insertFunction(draft: string, query: FunctionQuery, index: number) {
   const { name } = query.matches[index];

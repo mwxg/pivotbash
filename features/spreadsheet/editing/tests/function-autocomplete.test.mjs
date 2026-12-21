@@ -1,9 +1,42 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { functionQuery, insertFunction } from "../function-autocomplete.ts";
+import { autocompleteKey, editorQuery, functionQuery, insertFunction } from "../function-autocomplete.ts";
 
 const query = (draft, caret = draft.length) => functionQuery(draft, { start: caret, end: caret });
 const names = draft => query(draft)?.matches.map(item => item.name);
+
+test("only Enter and Edit modes offer suggestions outside composition", () => {
+  const selection = { start: 2, end: 2 };
+  for (const mode of ["enter", "edit"]) {
+    const edit = { mode, draft: "=M" };
+    assert.equal(editorQuery(edit, selection, false).matches.length, 2);
+    assert.equal(editorQuery(edit, selection, true), null);
+  }
+  assert.equal(editorQuery(null, selection, false), null);
+  assert.equal(editorQuery({ mode: "point", draft: "=M" }, selection, false), null);
+});
+
+test("vertical navigation wraps, Tab accepts and Enter always passes through", () => {
+  const key = (key, index) => autocompleteKey({ key }, 2, index);
+  assert.deepEqual(key("ArrowUp", 0), { type: "select", index: 1 });
+  assert.deepEqual(key("ArrowDown", 1), { type: "select", index: 0 });
+  assert.deepEqual(key("ArrowDown", 0), { type: "select", index: 1 });
+  assert.equal(key("Tab", 1).type, "accept");
+  assert.equal(key("Enter", 1), null);
+  for (const modifier of ["shiftKey", "ctrlKey", "altKey", "metaKey"]) {
+    assert.equal(autocompleteKey({ key: "Tab", [modifier]: true }, 2, 0), null);
+  }
+});
+
+test("Escape dismisses once and closed menus leave worksheet shortcuts alone", () => {
+  assert.equal(autocompleteKey({ key: "Escape" }, 1, 0).type, "dismiss");
+  for (const key of ["Escape", "Tab", "ArrowUp", "ArrowDown"]) {
+    assert.equal(autocompleteKey({ key }, 0, 0), null);
+  }
+  assert.equal(autocompleteKey({ key: "ArrowLeft" }, 1, 0).type, "caret");
+  assert.equal(autocompleteKey({ key: "F2" }, 1, 0).type, "edit");
+  assert.equal(autocompleteKey({ key: "F4" }, 1, 0), null);
+});
 
 test("match registered names case-insensitively at valid operand positions", () => {
   assert.deepEqual(names("=co"), ["COUNT", "COUNTA"]);
