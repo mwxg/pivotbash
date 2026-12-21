@@ -73,7 +73,7 @@ export function FormulaBar({ inputRef, cellEditorRef, onKeyDown }: FormulaBarPro
         disabled={!cell}
         value={edit?.draft ?? activeContents}
         onFocus={event => {
-          actions.startEdit(rowIndex, columnIndex);
+          if (edit?.mode !== "point") actions.startEdit(rowIndex, columnIndex);
           editorSelection.capture(event.currentTarget);
         }}
         onSelect={event => editorSelection.capture(event.currentTarget)}

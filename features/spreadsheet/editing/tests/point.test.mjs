@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { pointReference, resumeEditing } from "../point.ts";
+
+const a1 = { rowIndex: 0, columnIndex: 0 };
+const b5 = { rowIndex: 4, columnIndex: 1 };
+const c1 = { rowIndex: 0, columnIndex: 2 };
+const caret = start => ({ start, end: start });
+
+test("pointing keeps the original edit cell and replaces the active reference across a reverse drag", () => {
+  const edit = { ...c1, mode: "enter", draft: "=SUM(" };
+  const first = pointReference(edit, caret(5), b5);
+  const drag = pointReference(first, caret(7), b5, a1);
+  assert.deepEqual(drag, {
+    ...c1, mode: "point", previousMode: "enter", draft: "=SUM(A1:B5",
+    point: { anchor: b5, extent: a1, referenceSpan: { start: 5, end: 10 } },
+  });
+  assert.equal(pointReference(drag, null, a1).draft, "=SUM(A1");
+  assert.equal(first.draft, "=SUM(B5");
+  assert.equal(edit.draft, "=SUM(");
+});
+
+test("typing returns to the previous mode and the next reference starts at the new caret", () => {
+  for (const mode of ["enter", "edit"]) {
+    const first = pointReference({ ...c1, mode, draft: "=" }, caret(1), a1);
+    const typed = resumeEditing(first, "=A1+");
+    assert.deepEqual(typed, { ...c1, mode, draft: "=A1+" });
+    const next = pointReference(typed, caret(4), b5);
+    assert.deepEqual(resumeEditing(next), { ...c1, mode, draft: "=A1+B5" });
+  }
+});
+
+test("replacing selected text preserves the suffix and F2 drops pointing state", () => {
+  const edit = { ...c1, mode: "edit", draft: "=SUM(A1:A10)+2" };
+  const point = pointReference(edit, { start: 5, end: 11 }, a1);
+  const expanded = pointReference(point, caret(7), a1, b5);
+  assert.equal(expanded.previousMode, "edit");
+  assert.deepEqual(resumeEditing(expanded), { ...edit, draft: "=SUM(A1:B5)+2" });
+  const entered = pointReference({ ...c1, mode: "enter", draft: "=" }, caret(1), b5);
+  assert.deepEqual(resumeEditing(entered, entered.draft, "edit"), { ...c1, mode: "edit", draft: "=B5" });
+});
+
+test("missing selections, plain text and completed operands cannot start pointing", () => {
+  const edit = { ...c1, mode: "enter", draft: "=" };
+  assert.equal(pointReference(edit, null, a1), null);
+  assert.equal(pointReference({ ...edit, draft: "text" }, caret(4), a1), null);
+  assert.equal(pointReference({ ...edit, draft: "=A1" }, caret(3), b5), null);
+});

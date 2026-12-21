@@ -1,6 +1,6 @@
 import { useWorksheetContext } from "./WorksheetContext";
 
-const modeLabels = { enter: "Enter", edit: "Edit" };
+const modeLabels = { enter: "Enter", edit: "Edit", point: "Point" };
 
 export function StatusBar() {
   const { state } = useWorksheetContext();

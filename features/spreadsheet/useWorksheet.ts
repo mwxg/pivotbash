@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createEditorSelection } from "./editing/editor-selection";
-import type { TextSelection } from "./editing/types";
+import { pointReference, resumeEditing } from "./editing/point";
+import type { CellEdit, TextSelection } from "./editing/types";
 import { createClipboardPayload, preparePasteBlock, type CellClipboard } from "./clipboard";
 import type { FillDirection } from "./fill";
 import { cellBounds, type CellBounds } from "./ranges";
@@ -10,7 +11,6 @@ type CellSelection =
   | { kind: "cell"; cell: CellPosition }
   | { kind: "range"; anchor: CellPosition; extent: CellPosition };
 type SelectionState = { selection: CellSelection; activeCell: CellPosition };
-type CellEdit = PendingEdit & { mode: "enter" | "edit" };
 type ClipboardRange =
   | { kind: "copy"; bounds: CellBounds }
   | { kind: "cut"; bounds: CellBounds; cutId: string };
@@ -53,7 +53,8 @@ export function useWorksheet({
   const active = sheet.cells[activeCell.rowIndex]?.[activeCell.columnIndex];
   const activeContents = active ? active.formula ?? displayCellValue(active) : "";
   // Merely inspecting a cell must not reparse numeric-looking text or booleans.
-  const pendingEdit = edit?.mode === "edit" && edit.draft === activeContents ? null : edit;
+  const textEdit = edit?.mode === "point" ? resumeEditing(edit) : edit;
+  const pendingEdit = textEdit?.mode === "edit" && textEdit.draft === activeContents ? null : textEdit;
 
   function save() {
     if (!editable || !onSave) return;
@@ -84,8 +85,20 @@ export function useWorksheet({
 
   const updateDraft = useCallback((draft: string, selection?: TextSelection) => {
     editorSelection.request(draft, selection);
-    setEdit((current) => current && { ...current, draft });
+    setEdit((current) => current && resumeEditing(current, draft));
   }, [editorSelection]);
+
+  function pointAt(anchor: CellPosition, extent: CellPosition = anchor) {
+    if (!editable || !edit || !sheet.cells[anchor.rowIndex]?.[anchor.columnIndex] ||
+        !sheet.cells[extent.rowIndex]?.[extent.columnIndex]) return false;
+    const next = pointReference(edit, editorSelection.read(), anchor, extent);
+    if (!next) return false;
+
+    const caret = next.point.referenceSpan.end;
+    editorSelection.request(next.draft, { start: caret, end: caret });
+    setEdit(next);
+    return true;
+  }
 
   function finishEditOnBlur() {
     if (!restoreFocus.current) finishEdit(true, false);
@@ -107,8 +120,8 @@ export function useWorksheet({
   function startEdit(rowIndex: number, columnIndex: number, replacement?: string) {
     if (!editable) return;
     if (edit) {
-      if (edit.mode === "enter" && replacement === undefined) {
-        setEdit({ ...edit, mode: "edit" });
+      if (edit.mode !== "edit" && replacement === undefined) {
+        setEdit(resumeEditing(edit, edit.draft, "edit"));
       }
       return;
     }
@@ -276,7 +289,7 @@ export function useWorksheet({
     },
     actions: {
       selectCell, selectArea, selectRow, selectColumn, selectAll, moveSelection, extendSelection,
-      startEdit, updateDraft, finishEdit, clearContents, save,
+      startEdit, updateDraft, pointAt, finishEdit, clearContents, save,
       fillDown: () => fill("down"),
       fillRight: () => fill("right"),
       prepareClipboardWrite, clearClipboard, pasteBlock,
