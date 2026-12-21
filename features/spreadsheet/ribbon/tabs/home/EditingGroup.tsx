@@ -1,4 +1,4 @@
-import { PanelLeftOpen, PanelTopOpen } from "lucide-react";
+import { PanelLeftOpen, PanelTopOpen, Sigma } from "lucide-react";
 import { useWorksheetContext } from "../../../WorksheetContext";
 import { RibbonButton } from "../../RibbonButton";
 import { RibbonGroup } from "../../RibbonGroup";
@@ -9,6 +9,15 @@ export function EditingGroup() {
 
   return (
     <RibbonGroup label="Editing">
+      <RibbonButton
+        icon={Sigma}
+        label="AutoSum"
+        shortcut="Alt+="
+        large
+        showLabel
+        disabled={disabled}
+        onClick={actions.autoSum}
+      />
       <div className="mx-auto flex flex-col">
         <RibbonButton
           icon={PanelTopOpen}

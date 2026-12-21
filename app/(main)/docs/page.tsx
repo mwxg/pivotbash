@@ -93,6 +93,14 @@ export default function Docs() {
           to see which functions PivotBash supports, what arguments they accept, and what they return.
         </p>
         <ReferenceGroup
+          title="AutoSum"
+          entries={[
+            ["Alt + =", "Select a cell and press Alt + = or choose Home → Editing → AutoSum (Σ). PivotBash looks for consecutive numbers above the cell first, then to its left."],
+            ["Adjust the range", "Click or drag to replace the suggested range, or use Shift + Arrow to adjust it. If no numbers are adjacent, choose a range inside SUM(). Press Enter to confirm or Esc to cancel."],
+            ["Total a selection", "Select a row of numbers to total it on the right, or a block to total each column below. Include an empty rightmost column for row totals. Totals are written immediately into empty cells."],
+          ]}
+        />
+        <ReferenceGroup
           title="Function autocomplete"
           entries={[
             ["Find a function", "Start typing a function name in a formula, either in the cell or in the formula bar. Suggestions narrow as you type and ignore capitalization."],
@@ -125,6 +133,7 @@ export default function Docs() {
           title="Editing"
           entries={[
             ["F2", "Edit the active cell in place."],
+            ["Alt + =", "Insert a SUM formula or total the selected data."],
             ["F4", "Cycle reference locks while editing a formula."],
             ["Ctrl + F2", "Move the cursor to the end of the formula bar."],
             ["Enter", "Confirm the edit and move down. Hold Shift to move up."],

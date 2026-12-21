@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { autoSum } from "./auto-sum";
 import { createEditorSelection } from "./editing/editor-selection";
 import { lockPointReference, pointFromEditor, resumeEditing } from "./editing/point";
 import { lockDraftReference } from "./editing/reference-locking";
@@ -6,7 +7,7 @@ import type { CellEdit, TextSelection } from "./editing/types";
 import { createClipboardPayload, preparePasteBlock, type CellClipboard } from "./clipboard";
 import type { FillDirection } from "./fill";
 import { cellBounds, type CellBounds } from "./ranges";
-import { canPasteCells, displayCellValue, editCell, type Cell, type CellPosition, type PendingEdit, type Sheet } from "./workbook";
+import { canPasteCells, displayCellValue, editCell, type Cell, type CellPosition, type Sheet } from "./workbook";
 
 type CellSelection =
   | { kind: "cell"; cell: CellPosition }
@@ -43,7 +44,14 @@ export function useWorksheet({
   );
   const [edit, setEdit] = useState<CellEdit | null>(null);
   const [editorSelection] = useState(createEditorSelection);
+  const initialCaret = useRef<number | null>(null);
   useLayoutEffect(() => {
+    // The new in-cell editor has captured focus by the time layout effects run.
+    if (edit && initialCaret.current !== null) {
+      const caret = initialCaret.current;
+      editorSelection.request(edit.draft, { start: caret, end: caret });
+    }
+    initialCaret.current = null;
     editorSelection.sync(edit?.draft);
   }, [edit, editorSelection]);
   const [clipboardRange, setClipboardRange] = useState<ClipboardRange | null>(null);
@@ -221,6 +229,30 @@ export function useWorksheet({
     );
   }
 
+  function applyAutoSum() {
+    if (!editable || edit || !active) return;
+    const result = autoSum(sheet, selectionBounds);
+    if (!result) {
+      setStatusMessage("Select numeric data with room for totals, or an empty row or column next to the data.");
+      focusWorksheet();
+      return;
+    }
+    setStatusMessage("");
+    if (result.kind === "edit") {
+      initialCaret.current = result.caret;
+      setEdit(result.edit);
+      return;
+    }
+    const { rowIndex, columnIndex, block } = result;
+    onWriteCells(rowIndex, columnIndex, block);
+    if (activeCell.rowIndex === rowIndex && activeCell.columnIndex === columnIndex) focusWorksheet();
+    else restoreFocus.current = true;
+    selectArea({ rowIndex, columnIndex }, {
+      rowIndex: rowIndex + block.length - 1,
+      columnIndex: columnIndex + block[0].length - 1,
+    });
+  }
+
   function fill(direction: FillDirection) {
     if (!editable || edit) return;
     setStatusMessage("");
@@ -304,6 +336,7 @@ export function useWorksheet({
     actions: {
       selectCell, selectArea, selectRow, selectColumn, selectAll, moveSelection, extendSelection,
       startEdit, updateDraft, lockReference, pointAt, finishEdit, clearContents, save,
+      autoSum: applyAutoSum,
       fillDown: () => fill("down"),
       fillRight: () => fill("right"),
       prepareClipboardWrite, clearClipboard, pasteBlock,

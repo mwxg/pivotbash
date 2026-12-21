@@ -174,9 +174,17 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
     }
 
     const cell = getCellButton(event.target);
-    if (!cell || event.altKey) return;
+    if (!cell) return;
     const { rowIndex, columnIndex } = cell.position;
     if (rowIndex !== activeCell.rowIndex || columnIndex !== activeCell.columnIndex) return;
+    if (event.altKey) {
+      if (editable && !edit && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+          (event.key === "=" || event.code === "Equal")) {
+        event.preventDefault();
+        if (!event.repeat) actions.autoSum();
+      }
+      return;
+    }
 
     if (event.ctrlKey || event.metaKey) {
       if (!event.shiftKey && event.key.toLowerCase() === "a") {
