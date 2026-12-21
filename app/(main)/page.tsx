@@ -32,6 +32,12 @@ export default function Home() {
             </Link>
           ))}
         </div>
+        <p className="mt-5 text-sm text-muted">
+          Need help? Visit{" "}
+          <Link href="/docs" className="underline underline-offset-4 hover:text-accent">
+            PivotBash docs
+          </Link>.
+        </p>
       </section>
     </div>
   );
