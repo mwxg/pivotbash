@@ -26,6 +26,11 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
 
     event.preventDefault();
     stopDrag.current?.();
+    // Point before focusing the button, since blurring either editor commits its draft.
+    if (cell && state.edit && event.type === "mousedown" &&
+        !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey &&
+        actions.pointAt(cell.position)) return;
+
     if (axis === "all") {
       if (state.edit) actions.finishEdit(true, true);
       else actions.focusWorksheet();

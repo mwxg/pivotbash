@@ -7,6 +7,18 @@ const b5 = { rowIndex: 4, columnIndex: 1 };
 const c1 = { rowIndex: 0, columnIndex: 2 };
 const caret = start => ({ start, end: start });
 
+test("successive cell picks replace only the pointed argument until an operator is typed", () => {
+  const edit = { ...c1, mode: "edit", draft: "=SUM(A1,)+2" };
+  const first = pointReference(edit, caret(8), { rowIndex: 11, columnIndex: 26 });
+  assert.equal(first.draft, "=SUM(A1,AA12)+2");
+  const second = pointReference(first, caret(12), b5);
+  assert.equal(second.draft, "=SUM(A1,B5)+2");
+  assert.deepEqual(second.point.referenceSpan, { start: 8, end: 10 });
+  const typed = resumeEditing(second, "=SUM(A1,B5+)+2");
+  const third = pointReference(typed, caret(11), a1);
+  assert.deepEqual(resumeEditing(third), { ...c1, mode: "edit", draft: "=SUM(A1,B5+A1)+2" });
+});
+
 test("pointing keeps the original edit cell and replaces the active reference across a reverse drag", () => {
   const edit = { ...c1, mode: "enter", draft: "=SUM(" };
   const first = pointReference(edit, caret(5), b5);

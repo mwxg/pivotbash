@@ -88,6 +88,8 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
   }
 
   function handleCellDoubleClick(event: MouseEvent<HTMLTableElement>) {
+    // Both presses already selected a reference. Keep editing the original cell.
+    if (edit?.mode === "point") return;
     const cell = getCellButton(event.target);
     if (!cell) return;
 
