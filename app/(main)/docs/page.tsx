@@ -101,6 +101,35 @@ export default function Docs() {
           ]}
         />
       </section>
+
+      <div className="my-8">
+        <DividerMarquee />
+      </div>
+
+      <section>
+        <h2 className="font-sans text-3xl font-semibold text-heading">Errors</h2>
+        <p className="mt-2">
+          Select the cell and check its formula in the formula bar. If a referenced cell shows
+          the same error, start there.
+        </p>
+        <ReferenceGroup
+          title="Formulas and references"
+          entries={[
+            ["#NAME?", "PivotBash doesn’t recognize a function. Check its spelling and the list of supported functions above."],
+            ["#VALUE!", "Check for missing parentheses, the wrong number of arguments, or text used in arithmetic."],
+            ["#REF!", "A reference is invalid. Check whether copying or filling moved a reference outside the worksheet."],
+            ["#CIRC!", "A formula depends on itself, directly or through other cells. Check whether a range includes the cell containing the formula."],
+          ]}
+        />
+        <ReferenceGroup
+          title="Calculations and missing values"
+          entries={[
+            ["#DIV/0!", "The divisor is zero or blank. AVERAGE also returns this error when it finds no numbers."],
+            ["#NUM!", "The result is too large or undefined. For example, =0^0 returns this error."],
+            ["#N/A", "A value is unavailable. Check for an explicit =#N/A in the source cells."],
+          ]}
+        />
+      </section>
     </article>
   );
 }
