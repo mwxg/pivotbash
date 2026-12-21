@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { autocompletePosition } from "./editing/autocomplete-position";
 import type { FunctionQuery } from "./editing/function-autocomplete";
 
 type Props = {
@@ -13,52 +14,79 @@ type Props = {
 export function FunctionAutocomplete({ anchor, matches, index, select, accept }: Props) {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const description = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const menu = panel.current;
-    if (!menu) return;
-    function position() {
-      if (!menu) return;
-      const rect = anchor.getBoundingClientRect();
-      const gap = 4;
-      const left = Math.max(gap, Math.min(rect.left, window.innerWidth - menu.offsetWidth - gap));
-      const below = window.innerHeight - rect.bottom;
-      const above = below < menu.offsetHeight + gap && rect.top > below;
-      const top = above ? rect.top - menu.offsetHeight - gap : rect.bottom + gap;
-      menu.style.left = left + "px";
-      menu.style.top = Math.max(gap, top) + "px";
-    }
+    const options = list.current;
+    const footer = description.current;
+    if (!menu || !options || !footer) return;
+    const table = anchor.closest("table");
+    const viewport = table?.parentElement;
+    const corner = table?.tHead?.rows[0]?.cells[0];
+    const position = () => {
+      const header = corner?.getBoundingClientRect();
+      const bounds = viewport?.getBoundingClientRect();
+      const sheet = viewport && header && bounds ? {
+        left: header.right, top: header.bottom,
+        right: bounds.left + viewport.clientWidth, bottom: bounds.top + viewport.clientHeight,
+      } : undefined;
+      const rowHeight = options.children[0].getBoundingClientRect().height;
+      const border = menu.offsetHeight - menu.clientHeight;
+      const placement = autocompletePosition(anchor.getBoundingClientRect(), {
+        width: document.documentElement.clientWidth, height: window.innerHeight,
+      }, {
+        width: menu.offsetWidth,
+        height: Math.min(matches.length, 8) * rowHeight + footer.scrollHeight + border,
+      }, sheet);
+      menu.style.visibility = placement ? "visible" : "hidden";
+      anchor.setAttribute("aria-expanded", String(!!placement));
+      if (!placement) {
+        anchor.removeAttribute("aria-activedescendant");
+        return;
+      }
+      anchor.setAttribute("aria-activedescendant", `${id}-${index}`);
+      menu.style.left = placement.left + "px";
+      menu.style.top = placement.top + "px";
+      menu.style.maxHeight = placement.maxHeight + "px";
+      // Keep the description measurable when only the options fit.
+      footer.style.maxHeight = placement.maxHeight < footer.scrollHeight + rowHeight + border ? "0px" : "";
+    };
+    anchor.setAttribute("role", "combobox");
+    anchor.setAttribute("aria-autocomplete", "list");
+    anchor.setAttribute("aria-controls", id);
     position();
+    const selected = options.children[index] as HTMLElement;
+    if (selected.offsetTop < options.scrollTop) options.scrollTop = selected.offsetTop;
+    else if (selected.offsetTop + selected.offsetHeight > options.scrollTop + options.clientHeight) {
+      options.scrollTop = selected.offsetTop + selected.offsetHeight - options.clientHeight;
+    }
     const observer = new ResizeObserver(position);
     observer.observe(menu);
     observer.observe(anchor);
+    if (viewport) observer.observe(viewport);
     window.addEventListener("scroll", position, true);
     window.addEventListener("resize", position);
     return () => {
       observer.disconnect();
       window.removeEventListener("scroll", position, true);
       window.removeEventListener("resize", position);
-    };
-  }, [anchor]);
-
-  useLayoutEffect(() => {
-    anchor.setAttribute("aria-autocomplete", "list");
-    anchor.setAttribute("aria-controls", id);
-    anchor.setAttribute("aria-activedescendant", `${id}-${index}`);
-    return () => {
+      anchor.removeAttribute("role");
+      anchor.removeAttribute("aria-expanded");
       anchor.removeAttribute("aria-autocomplete");
       anchor.removeAttribute("aria-controls");
       anchor.removeAttribute("aria-activedescendant");
     };
-  }, [anchor, id, index]);
+  }, [anchor, id, index, matches]);
 
   return createPortal(
     <div
       ref={panel}
-      className="fixed z-50 w-72 max-w-[calc(100vw-8px)] border border-panel-border bg-worksheet text-sm text-cell-text shadow-md"
+      className="fixed z-50 flex w-72 max-w-[calc(100vw-8px)] flex-col border border-panel-border bg-worksheet text-sm text-cell-text shadow-md"
       onMouseDown={event => event.preventDefault()}
     >
-      <div id={id} role="listbox" aria-label="Functions" className="max-h-64 overflow-y-auto overscroll-contain">
+      <div ref={list} id={id} role="listbox" aria-label="Functions" className="relative max-h-64 overflow-y-auto overscroll-contain">
         {matches.map(({ name }, i) => (
           <div
             key={name}
@@ -74,8 +102,10 @@ export function FunctionAutocomplete({ anchor, matches, index, select, accept }:
           </div>
         ))}
       </div>
-      <div className="border-t border-divider bg-panel px-3 py-2 font-sans text-navigation">
-        {matches[index].description}
+      <div ref={description} className="shrink-0 overflow-hidden">
+        <div className="border-t border-divider bg-panel px-3 py-2 font-sans text-navigation">
+          {matches[index].description}
+        </div>
       </div>
     </div>,
     document.body,

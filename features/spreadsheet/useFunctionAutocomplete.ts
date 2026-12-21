@@ -7,7 +7,7 @@ export function useFunctionAutocomplete({ state: { edit }, editorSelection, acti
   const snapshot = useSyncExternalStore(editorSelection.subscribe, editorSelection.getSnapshot, () => null);
   const [composing, setComposing] = useState(false);
   const [choice, setChoice] = useState<{ selection: TextSelection; index: number } | null>(null);
-  const [caretEdit, setCaretEdit] = useState<typeof edit>(null);
+  const [dismissed, setDismissed] = useState<{ edit: typeof edit; start: number } | null>(null);
   const query = useMemo(() => {
     if (!snapshot || snapshot.value !== edit?.draft) return null;
     return editorQuery(edit, snapshot.selection, composing);
@@ -15,7 +15,8 @@ export function useFunctionAutocomplete({ state: { edit }, editorSelection, acti
 
   // A new query starts at the first match. Dismissal lasts for this caret snapshot only.
   const index = choice && choice.selection === snapshot?.selection ? choice.index : 0;
-  const open = query && snapshot && index >= 0 && edit !== caretEdit;
+  const open = query && snapshot && index >= 0 &&
+    !(dismissed?.edit === edit && dismissed.start === query.start);
   function select(index: number) {
     if (snapshot) setChoice({ selection: snapshot.selection, index });
   }
@@ -28,12 +29,12 @@ export function useFunctionAutocomplete({ state: { edit }, editorSelection, acti
   }
 
   function handleKey(event: KeyboardEvent<HTMLElement>) {
-    if (!open || event.target !== snapshot.input) return false;
+    if (!open || event.target !== snapshot.input || snapshot.input.getAttribute("aria-expanded") !== "true") return false;
     const action = autocompleteKey(event, query.matches.length, index);
     if (!action) return false;
     if (action.type === "caret") {
-      // Keep the popup closed as the native caret traverses the same draft.
-      setCaretEdit(edit);
+      // Dismiss just this identifier, leaving other functions in the draft available.
+      setDismissed({ edit, start: query.start });
       return true;
     }
     if (action.type === "edit") {
