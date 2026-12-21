@@ -1,4 +1,5 @@
-import { cellAddress, type CellPosition } from "../cell.ts";
+import type { CellPosition } from "../cell";
+import { formatReference, type CellReference } from "../formulas/references.ts";
 import { parseFormula } from "../formulas/parser.ts";
 import { tokenizeFormula } from "../formulas/tokenizer.ts";
 import { FormulaSyntaxError } from "../formulas/types.ts";
@@ -45,20 +46,26 @@ export function insertReference(
   selection: TextSelection,
   anchor: CellPosition,
   extent: CellPosition = anchor,
+  locks?: Pick<CellReference, "absoluteColumn" | "absoluteRow"> | null,
 ): ReferenceInsertion | null {
   if (!validPosition(anchor) || !validPosition(extent) || !canInsertReference(draft, selection)) return null;
   const { start, end } = selection;
   const before = draft.slice(0, start);
   const after = draft.slice(end);
+  const addressAt = (rowIndex: number, columnIndex: number) => formatReference({
+    rowIndex, columnIndex,
+    absoluteRow: locks?.absoluteRow ?? false,
+    absoluteColumn: locks?.absoluteColumn ?? false,
+  });
   let address: string;
   if (before.trimEnd().endsWith(":") || after.trimStart().startsWith(":")) {
     // An existing colon needs only the moving endpoint, even during a drag.
-    address = cellAddress(extent.rowIndex, extent.columnIndex);
+    address = addressAt(extent.rowIndex, extent.columnIndex);
   } else {
     const bounds = cellBounds(anchor, extent);
-    address = cellAddress(bounds.firstRow, bounds.firstColumn);
+    address = addressAt(bounds.firstRow, bounds.firstColumn);
     if (bounds.firstRow !== bounds.lastRow || bounds.firstColumn !== bounds.lastColumn) {
-      address += ":" + cellAddress(bounds.lastRow, bounds.lastColumn);
+      address += ":" + addressAt(bounds.lastRow, bounds.lastColumn);
     }
   }
   const caret = start + address.length;

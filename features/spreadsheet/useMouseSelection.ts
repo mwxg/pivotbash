@@ -38,7 +38,7 @@ export function useMouseSelection({ state, actions }: WorksheetController) {
       !event.ctrlKey && !event.metaKey && !event.altKey
       ? mousePointAnchor(state.edit, cell.position, event.shiftKey)
       : null;
-    const pointing = !!(cell && referenceAnchor && actions.pointAt(referenceAnchor, cell.position));
+    const pointing = !!(cell && referenceAnchor && actions.pointAt(referenceAnchor, cell.position, !event.shiftKey));
 
     if (axis === "all") {
       if (state.edit) actions.finishEdit(true, true);

@@ -1,11 +1,51 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeReferenceBounds, mousePointAnchor, pointReference, resumeEditing } from "../point.ts";
+import { activeReferenceBounds, lockPointReference, mousePointAnchor, pointReference, resumeEditing } from "../point.ts";
+import { editorArrow } from "../keyboard-point.ts";
 
 const a1 = { rowIndex: 0, columnIndex: 0 };
 const b5 = { rowIndex: 4, columnIndex: 1 };
 const c1 = { rowIndex: 0, columnIndex: 2 };
 const caret = start => ({ start, end: start });
+
+test("F4 updates the pointed span through four cycles without disturbing the suffix or highlight", () => {
+  const edit = { ...c1, mode: "edit", draft: "=SUM(A1,)+2" };
+  const first = pointReference(edit, caret(8), b5, a1);
+  let current = first;
+  for (const address of ["$A$1:$B$5", "A$1:B$5", "$A1:$B5", "A1:B5"]) {
+    current = lockPointReference(current);
+    assert.equal(current.draft, "=SUM(A1," + address + ")+2");
+    assert.deepEqual(current.point.referenceSpan, { start: 8, end: 8 + address.length });
+    assert.deepEqual(activeReferenceBounds(current), activeReferenceBounds(first));
+  }
+  assert.deepEqual(current, first);
+});
+
+test("arrows and Shift+Click preserve locks through reversal, collapse and movement", () => {
+  const sheet = { cells: Array.from({ length: 6 }, () => Array(4).fill({})) };
+  const edit = { ...c1, mode: "enter", draft: "=SUM(" };
+  let current = lockPointReference(pointReference(edit, caret(5), b5));
+  for (const [rowIndex, shift, address] of [
+    [1, true, "$B$5:$B$6"], [-1, true, "$B$5"], [-1, true, "$B$4:$B$5"], [-1, false, "$B$3"],
+  ]) {
+    const move = editorArrow(sheet, current, null, { rowIndex, columnIndex: 0 }, shift);
+    current = pointReference(current, null, move.anchor, move.extent);
+    assert.equal(current.draft, "=SUM(" + address);
+  }
+  current = lockPointReference(current);
+  const extended = pointReference(current, null, mousePointAnchor(current, a1, true), a1);
+  assert.equal(extended.draft, "=SUM(A$1:B$3");
+  assert.equal(pointReference(extended, null, b5, b5, true).draft, "=SUM(B5");
+  const typed = resumeEditing(current, current.draft + ",");
+  assert.equal(pointReference(typed, caret(typed.draft.length), a1).draft, "=SUM(B$3,A1");
+});
+
+test("F4 and dragging after a typed colon only change the moving endpoint", () => {
+  const edit = { ...c1, mode: "enter", draft: "=SUM(A$1:" };
+  const locked = lockPointReference(pointReference(edit, caret(edit.draft.length), b5));
+  assert.equal(locked.draft, "=SUM(A$1:$B$5");
+  assert.equal(pointReference(locked, null, b5, c1).draft, "=SUM(A$1:$C$1");
+});
 
 test("Shift+Click extends only an active reference and keeps its original anchor", () => {
   const edit = { ...c1, mode: "enter", draft: "=SUM(" };

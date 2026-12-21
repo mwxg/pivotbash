@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createEditorSelection } from "./editing/editor-selection";
-import { pointFromEditor, resumeEditing } from "./editing/point";
+import { lockPointReference, pointFromEditor, resumeEditing } from "./editing/point";
 import { lockDraftReference } from "./editing/reference-locking";
 import type { CellEdit, TextSelection } from "./editing/types";
 import { createClipboardPayload, preparePasteBlock, type CellClipboard } from "./clipboard";
@@ -90,17 +90,25 @@ export function useWorksheet({
   }, [editorSelection]);
 
   function lockReference() {
-    if (!editable || !edit || edit.mode === "point") return;
+    if (!editable || !edit) return;
+    if (edit.mode === "point") {
+      const next = lockPointReference(edit);
+      if (!next) return;
+      const caret = next.point.referenceSpan.end;
+      editorSelection.request(next.draft, { start: caret, end: caret });
+      setEdit(next);
+      return;
+    }
     const selection = editorSelection.read();
     if (!selection) return;
     const next = lockDraftReference(edit.draft, selection);
     if (next) updateDraft(next.draft, next.selection);
   }
 
-  function pointAt(anchor: CellPosition, extent: CellPosition = anchor) {
+  function pointAt(anchor: CellPosition, extent: CellPosition = anchor, fresh = false) {
     if (!editable || !edit || !sheet.cells[anchor.rowIndex]?.[anchor.columnIndex] ||
         !sheet.cells[extent.rowIndex]?.[extent.columnIndex]) return false;
-    const next = pointFromEditor(edit, editorSelection, anchor, extent);
+    const next = pointFromEditor(edit, editorSelection, anchor, extent, fresh);
     if (!next) return false;
     setEdit(next);
     return true;
