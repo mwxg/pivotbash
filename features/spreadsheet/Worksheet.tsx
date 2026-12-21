@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { FormulaBar } from "./FormulaBar";
+import { editorArrow } from "./editing/keyboard-point";
 import { activeReferenceBounds } from "./editing/point";
 import { parseRange } from "./ranges";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
@@ -100,7 +101,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
 
   function handleEditorKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (!edit || event.ctrlKey || event.metaKey || event.altKey) return;
-    const { rowIndex, columnIndex, mode } = edit;
+    const { rowIndex, columnIndex } = edit;
     if (event.key === "F2" && !event.shiftKey) {
       event.preventDefault();
       startEdit(rowIndex, columnIndex);
@@ -115,8 +116,17 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
     let direction: CellPosition | undefined;
     if (event.key === "Enter") direction = event.shiftKey ? up : down;
     else if (event.key === "Tab") direction = event.shiftKey ? left : right;
-    else if (mode === "enter" && !event.shiftKey) direction = arrowDirections.get(event.key);
-    if (!direction) return;
+    else {
+      direction = arrowDirections.get(event.key);
+      if (!direction || event.shiftKey) return;
+      const result = editorArrow(sheet, edit, editorSelection.read(), direction);
+      if (result === "native") return;
+      if (result !== "commit") {
+        event.preventDefault();
+        if (result !== "blocked") actions.pointAt(result.anchor, result.extent);
+        return;
+      }
+    }
 
     // Commit in place when the requested move would leave the worksheet.
     event.preventDefault();

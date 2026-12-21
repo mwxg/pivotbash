@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createSheet } from "../../workbook.ts";
-import { moveKeyboardReference } from "../keyboard-point.ts";
-import { pointReference } from "../point.ts";
+import { editorArrow, moveKeyboardReference } from "../keyboard-point.ts";
+import { pointReference, resumeEditing } from "../point.ts";
 
 const cell = (rowIndex, columnIndex) => ({ rowIndex, columnIndex });
 const up = cell(-1, 0);
@@ -12,6 +12,46 @@ const right = cell(0, 1);
 const sheet = createSheet(5, 4);
 const edit = { ...cell(2, 2), mode: "enter", draft: "=SUM(" };
 const caret = { start: 5, end: 5 };
+
+function arrow(current, direction) {
+  const end = current.draft.length;
+  const selection = { start: end, end };
+  const { anchor, extent } = editorArrow(sheet, current, selection, direction);
+  return pointReference(current, selection, anchor, extent);
+}
+
+test("arrows replace the pointed address and restart from the editing cell after an operator", () => {
+  const start = { ...edit, ...cell(0, 2), draft: "=" };
+  const first = arrow(start, left);
+  assert.equal(first.draft, "=B1");
+  const second = arrow(first, left);
+  assert.equal(second.draft, "=A1");
+  const last = arrow(resumeEditing(second, second.draft + "+"), left);
+  assert.equal(last.draft, "=A1+B1");
+  assert.deepEqual(resumeEditing(last), { ...start, draft: "=A1+B1" });
+});
+
+test("Edit preserves native arrows, but arrows move a mouse-picked range from its extent", () => {
+  const text = { ...edit, mode: "edit" };
+  assert.equal(editorArrow(sheet, text, caret, left), "native");
+  const picked = pointReference(text, caret, cell(0, 0), cell(3, 1));
+  const moved = arrow(picked, right);
+  assert.equal(moved.draft, "=SUM(C4");
+  assert.equal(resumeEditing(moved).mode, "edit");
+});
+
+test("only eligible entry and active pointing consume arrows at the worksheet edge", () => {
+  const edge = { ...edit, ...cell(0, 0) };
+  assert.equal(editorArrow(sheet, edge, caret, up), "blocked");
+  const picked = pointReference(edit, caret, cell(0, 0));
+  assert.equal(editorArrow(sheet, picked, null, left), "blocked");
+  for (const draft of ["hello", "123", "=A1", "=SUM(A1:A5)"]) {
+    const end = draft.length;
+    const selection = { start: end, end };
+    assert.equal(editorArrow(sheet, { ...edge, draft }, selection, up), "commit");
+    assert.equal(editorArrow(sheet, { ...edit, draft }, selection, right), "commit");
+  }
+});
 
 for (const [name, direction, initial, extended] of [
   ["up", up, cell(1, 2), cell(1, 1)],

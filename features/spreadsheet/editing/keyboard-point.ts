@@ -1,7 +1,8 @@
 import type { CellPosition, Sheet } from "../workbook";
-import type { CellEdit } from "./types";
+import { canInsertReference } from "./reference-insertion.ts";
+import type { CellEdit, TextSelection } from "./types";
 
-// The caller checks insertion eligibility first. A blocked arrow must not commit the draft.
+// A blocked arrow must not commit an eligible draft.
 export function moveKeyboardReference(
   sheet: Sheet,
   edit: CellEdit,
@@ -17,4 +18,17 @@ export function moveKeyboardReference(
   if (!sheet.cells[extent.rowIndex]?.[extent.columnIndex]) return null;
 
   return { anchor: extend && point ? point.anchor : extent, extent };
+}
+
+export function editorArrow(
+  sheet: Sheet,
+  edit: CellEdit,
+  selection: TextSelection | null,
+  direction: CellPosition,
+) {
+  if (edit.mode === "edit") return "native";
+  if (edit.mode === "enter" && (!selection || !canInsertReference(edit.draft, selection))) {
+    return "commit";
+  }
+  return moveKeyboardReference(sheet, edit, direction, false) ?? "blocked";
 }
