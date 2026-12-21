@@ -35,9 +35,32 @@ test("unrelated references and surrounding formula text keep their original spel
   assert.equal(move("=b2+$c$3", "A1", "D4"), "=b2+$c$3");
 });
 
+test("nested functions redirect contained rectangles and single references with locks intact", () => {
+  assert.equal(move("=sum( MAX($C3 : B$2, $B$2), a1, 1.20e-3 ) + C3", "B2:D4", "F5"),
+    "=sum( MAX($G6 : F$5, $F$5), a1, 1.20e-3 ) + G6");
+  assert.equal(move("=AVERAGE(A1:B2,A1:A1)", "A1:B2", "Z9"), "=AVERAGE(Z9:AA10,Z9:Z9)");
+});
+
+test("partial source moves preserve endpoints and interior cells without skipping other arguments", () => {
+  for (const cell of ["A1", "A5", "A10"]) {
+    assert.equal(move(`=SUM(a1 : a10,${cell})`, cell, "D5"), "=SUM(a1 : a10,D5)");
+  }
+  assert.equal(move("=SUM(A1:C3,B2:C3)", "B2:D4", "F5"), "=SUM(A1:C3,F5:G6)");
+});
+
+test("fully overwritten ranges become one error and partial destination overlaps stay intact", () => {
+  assert.equal(move("=SUM(A1:A5,$C5:C$2,C1:C10,C3,C4:C4)", "A1:A5", "C1"),
+    "=SUM(C1:C5,#REF!,C1:C10,#REF!,#REF!)");
+});
+
+test("overlapping cuts prioritize the original source and never redirect a range twice", () => {
+  assert.equal(move("=SUM(A1:A3,B1:B3,C1:C3,B1:C3)", "A1:B3", "B1"),
+    "=SUM(B1:B3,C1:C3,#REF!,B1:C3)");
+});
+
 test("same-location moves, invalid formulas and unsupported syntax remain unchanged", () => {
   assert.equal(move("=a1 + B2", "A1:B2", "A1"), "=a1 + B2");
-  for (const source of ["A1", "=A1+", "=(A1", "=A1+B0", "=SUM(A1:B2)", "=10+20"]) {
+  for (const source of ["A1", "=A1+", "=(A1", "=A1+B0", "=SUM(A1:B2", "=SUM(A1:,A1)", "=10+20"]) {
     assert.equal(move(source, "A1", "D5"), source);
   }
 });

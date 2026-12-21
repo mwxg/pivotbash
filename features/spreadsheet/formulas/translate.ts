@@ -1,5 +1,5 @@
 import type { Cell, CellPosition } from "../cell";
-import { formatReference, translateReference, type SheetBounds } from "./references.ts";
+import { formatReference, translateReference, type CellReference, type SheetBounds } from "./references.ts";
 import { rewriteReferences } from "./rewrite.ts";
 
 export function translateFormula(
@@ -12,10 +12,18 @@ export function translateFormula(
   const columnOffset = destination.columnIndex - source.columnIndex;
   if (rowOffset === 0 && columnOffset === 0) return formula;
 
-  return rewriteReferences(formula, reference => {
+  function translate(reference: CellReference) {
     const translated = translateReference(reference, rowOffset, columnOffset, bounds);
     return "code" in translated ? translated.code : formatReference(translated);
-  }, { requireValidFormula: true, translateRanges: true });
+  }
+
+  return rewriteReferences(formula, translate, {
+    range(start, end) {
+      const left = translate(start);
+      const right = translate(end);
+      return left === "#REF!" || right === "#REF!" ? "#REF!" : [left, right];
+    },
+  });
 }
 
 export function translateCopiedCells(
