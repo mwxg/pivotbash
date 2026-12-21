@@ -18,6 +18,7 @@ type WorksheetRowProps = {
   editColumn?: number;
   draft?: string;
   focusEditor: (input: HTMLInputElement | null) => void;
+  captureSelection: (input: HTMLInputElement) => void;
   focusSelectedCell: (button: HTMLButtonElement | null) => void;
   onDraftChange: (event: ChangeEvent<HTMLInputElement>) => void;
 };
@@ -76,6 +77,7 @@ export const WorksheetRow = memo(function WorksheetRow({
   editColumn,
   draft,
   focusEditor,
+  captureSelection,
   focusSelectedCell,
   onDraftChange,
 }: WorksheetRowProps) {
@@ -152,6 +154,8 @@ export const WorksheetRow = memo(function WorksheetRow({
                   type="text"
                   aria-label={`Edit ${address}`}
                   value={draft}
+                  onFocus={event => captureSelection(event.currentTarget)}
+                  onSelect={event => captureSelection(event.currentTarget)}
                   onChange={onDraftChange}
                   className={`${cellClass} w-full text-left`}
                 />

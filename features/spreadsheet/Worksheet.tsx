@@ -23,7 +23,7 @@ const arrowDirections = new Map<string, CellPosition>([
 export function Worksheet({ validationRanges, showFormulaBar }: { validationRanges?: string[]; showFormulaBar: boolean }) {
   const controller = useWorksheetContext();
   const handleSelection = useMouseSelection(controller);
-  const { state, actions, focusSelectedCell, finishEditOnBlur } = controller;
+  const { state, actions, editorSelection, focusSelectedCell, finishEditOnBlur } = controller;
   const { sheet, editable, activeCell, edit, clipboardRange, saveEnabled } = state;
   const { firstRow, lastRow, firstColumn, lastColumn } = state.selectionBounds;
   const { startEdit, finishEdit, moveSelection, extendSelection, updateDraft } = actions;
@@ -56,12 +56,14 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
       input.focus();
       const end = input.value.length;
       input.setSelectionRange(end, end);
+      editorSelection.capture(input);
     }
-  }, []);
+  }, [editorSelection]);
 
   const handleDraftChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    editorSelection.capture(event.currentTarget);
     updateDraft(event.currentTarget.value);
-  }, [updateDraft]);
+  }, [editorSelection, updateDraft]);
 
   function handleClipboardWrite(event: ClipboardEvent<HTMLTableElement>) {
     if (!editable) {
@@ -285,6 +287,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
                   editColumn={rowEdit?.columnIndex}
                   draft={rowEdit?.draft}
                   focusEditor={focusEditor}
+                  captureSelection={editorSelection.capture}
                   focusSelectedCell={focusSelectedCell}
                   onDraftChange={handleDraftChange}
                 />

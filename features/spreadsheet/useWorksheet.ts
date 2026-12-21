@@ -1,4 +1,6 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { createEditorSelection } from "./editing/editor-selection";
+import type { TextSelection } from "./editing/types";
 import { createClipboardPayload, preparePasteBlock, type CellClipboard } from "./clipboard";
 import type { FillDirection } from "./fill";
 import { cellBounds, type CellBounds } from "./ranges";
@@ -39,6 +41,10 @@ export function useWorksheet({
     createSelectionState({ kind: "cell", cell: { rowIndex: 0, columnIndex: 0 } }),
   );
   const [edit, setEdit] = useState<CellEdit | null>(null);
+  const [editorSelection] = useState(createEditorSelection);
+  useLayoutEffect(() => {
+    editorSelection.sync(edit?.draft);
+  }, [edit, editorSelection]);
   const [clipboardRange, setClipboardRange] = useState<ClipboardRange | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const restoreFocus = useRef(autoFocus);
@@ -76,9 +82,10 @@ export function useWorksheet({
     activeButton.current?.focus();
   }
 
-  const updateDraft = useCallback((draft: string) => {
+  const updateDraft = useCallback((draft: string, selection?: TextSelection) => {
+    editorSelection.request(draft, selection);
     setEdit((current) => current && { ...current, draft });
-  }, []);
+  }, [editorSelection]);
 
   function finishEditOnBlur() {
     if (!restoreFocus.current) finishEdit(true, false);
@@ -275,6 +282,7 @@ export function useWorksheet({
       prepareClipboardWrite, clearClipboard, pasteBlock,
       focusWorksheet, reportClipboardMessage: setStatusMessage,
     },
+    editorSelection,
     focusSelectedCell,
     finishEditOnBlur,
   };
