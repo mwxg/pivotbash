@@ -1,6 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { lockPointReference, pointReference, resumeEditing } from "../point.ts";
 import { referenceOutlines, referenceSpans, worksheetReferences } from "../reference-highlighting.ts";
+
+test("F4 preserves worksheet colors and F2 removes only the active emphasis", () => {
+  const edit = { mode: "enter", rowIndex: 4, columnIndex: 4, draft: "=SUM(A1:A3," };
+  const end = edit.draft.length;
+  const pointed = pointReference(edit, { start: end, end },
+    { rowIndex: 0, columnIndex: 1 }, { rowIndex: 2, columnIndex: 1 });
+  const original = worksheetReferences(pointed, 5);
+  assert.deepEqual(original.get(0).map(item => item.active), [true, false]);
+  let current = pointed;
+  for (let i = 0; i < 4; i++) {
+    current = lockPointReference(current);
+    assert.deepEqual(worksheetReferences(current, 5), original);
+  }
+  const text = resumeEditing(current, current.draft, "edit");
+  const outlines = worksheetReferences(text, 5).get(0);
+  assert.deepEqual(outlines.map(item => item.active), [false, false]);
+  assert.deepEqual(outlines.map(item => item.color), ["var(--formula-reference-1)", "var(--formula-reference-2)"]);
+});
 
 test("F4 variants and reversed ranges share an outline, including active duplicates", () => {
   const draft = "=SUM(B2:A1,A1:B2)+A1+$A$1+A$1+$A1";

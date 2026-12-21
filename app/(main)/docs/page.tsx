@@ -55,6 +55,14 @@ export default function Docs() {
           ]}
         />
         <ReferenceGroup
+          title="Worksheet highlights"
+          entries={[
+            ["Colored outlines", "While you edit a formula, the worksheet outlines and lightly shades each referenced cell or range. The highlights disappear when you confirm or cancel the edit."],
+            ["Active reference", "In Point mode, a thicker outline and stronger tint mark the reference you’re adjusting. Its tint takes priority where ranges overlap."],
+            ["Repeated references", "The same cell or range keeps one color, even if you change its locks or reverse its endpoints. Colors repeat after eight distinct references."],
+          ]}
+        />
+        <ReferenceGroup
           title="Keyboard controls"
           entries={[
             ["Arrow keys", "In Enter mode, press an arrow after =, an operator, an opening parenthesis, a comma, or a colon to pick a cell next to the one you’re editing."],
@@ -71,8 +79,8 @@ export default function Docs() {
           entries={[
             ["Click a cell", "Insert its address after =, an operator, an opening parenthesis, or a comma."],
             ["Drag across cells", "Insert a range in either direction."],
-            ["Shift+Click", "While pointing, extend or shrink the blue range from the first cell you picked. Keep dragging to adjust the endpoint."],
-            ["Replace a reference", "After releasing the mouse, click or drag again without Shift to replace the blue reference."],
+            ["Shift+Click", "While pointing, extend or shrink the range from the first cell you picked. Keep dragging to adjust the endpoint."],
+            ["Replace a reference", "After releasing the mouse, click or drag again without Shift to replace the active reference."],
           ]}
         />
         <ReferenceGroup
