@@ -41,9 +41,31 @@ test("sheet limits apply after translation and respect locked axes", () => {
     "=Z50+#REF!+#REF!+$Z$50");
 });
 
+test("nested function translation preserves spelling, separators and independent locks", () => {
+  const original = "=sum( MAX($A1 : B$2, C3), 1.20e-3, $D$4:$E$5 ) + F6";
+  assert.equal(translateFormula(original, c3, e6, bounds),
+    "=sum( MAX($A4 : D$2, E6), 1.20e-3, $D$4:$E$5 ) + H9");
+  assert.equal(translateFormula("=LOG10(A1)+COUNT(B2,A1)", a1, b1), "=LOG10(B1)+COUNT(C2,B1)");
+});
+
+test("running totals and reversed endpoints retain their written order", () => {
+  assert.equal(translateFormula("=SUM($A$1:A1)", a1, { rowIndex: 3, columnIndex: 0 }), "=SUM($A$1:A4)");
+  assert.equal(translateFormula("=AVERAGE(C4:A1,B2:B2)", a1, b1), "=AVERAGE(D4:B1,C2:C2)");
+});
+
+test("either invalid endpoint replaces only its range with a parseable reference error", () => {
+  const moved = translateFormula("=SUM(A1 : B2, C1:D2, E1)", b1, a1, bounds);
+  assert.equal(moved, "=SUM(#REF!, B1:C2, D1)");
+  assert.deepEqual(evaluateFormula(parseFormula(moved), { bounds, resolveReference: assert.fail }),
+    { kind: "error", code: "#REF!" });
+  assert.equal(translateFormula(moved, a1, b1, bounds), "=SUM(#REF!, C1:D2, E1)");
+  assert.equal(translateFormula("=MAX(A1:Z2,A1:B50,$Z$50:$Z$50)", c3, e6, bounds),
+    "=MAX(#REF!,#REF!,$Z$50:$Z$50)");
+});
+
 test("zero movement, constants, unsupported syntax and malformed formulas stay intact", () => {
   assert.equal(translateFormula("= a1 + b1", a1, a1), "= a1 + b1");
-  for (const source of ["A1", "=10+20", "=A1+", "=(A1", "=A1 B1", "=A1+B0", '=A1+"B1"', "=SUM(A1:B2)"]) {
+  for (const source of ["A1", "=10+20", "=A1+", "=(A1", "=A1 B1", "=A1+B0", '=A1+"B1"', "=SUM(A1:B2", "=SUM(A1:)"]) {
     assert.equal(translateFormula(source, a1, b1), source);
   }
 });

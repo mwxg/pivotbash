@@ -15,7 +15,7 @@ export function translateFormula(
   return rewriteReferences(formula, reference => {
     const translated = translateReference(reference, rowOffset, columnOffset, bounds);
     return "code" in translated ? translated.code : formatReference(translated);
-  }, { requireValidFormula: true });
+  }, { requireValidFormula: true, translateRanges: true });
 }
 
 export function translateCopiedCells(
