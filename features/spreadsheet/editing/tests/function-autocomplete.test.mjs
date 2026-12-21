@@ -1,9 +1,39 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { autocompleteKey, editorQuery, functionQuery, insertFunction } from "../function-autocomplete.ts";
+import { createEditorSelection } from "../editor-selection.ts";
+import { editorArrow } from "../keyboard-point.ts";
+import { resumeEditing } from "../point.ts";
 
 const query = (draft, caret = draft.length) => functionQuery(draft, { start: caret, end: caret });
 const names = draft => query(draft)?.matches.map(item => item.name);
+
+test("Tab restores the active editor and hands arrows back to pointing or text editing", () => {
+  for (const mode of ["enter", "edit"]) {
+    const tracker = createEditorSelection();
+    const edit = { draft: "=M", rowIndex: 1, columnIndex: 0, mode };
+    const input = {
+      value: edit.draft, selectionStart: 2, selectionEnd: 2, isConnected: true,
+      focus() { this.focused = true; },
+      setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; },
+    };
+    tracker.capture(input);
+    const matches = editorQuery(edit, tracker.read(), false);
+    const { index } = autocompleteKey({ key: "ArrowDown" }, matches.matches.length, 0);
+    const next = insertFunction(edit.draft, matches, index);
+    const accepted = resumeEditing(edit, next.draft);
+    tracker.request(next.draft, next.selection);
+    input.value = next.draft;
+    tracker.sync(next.draft);
+    assert.equal(input.focused, true);
+    assert.equal(input.value, "=MIN(");
+    assert.deepEqual(tracker.read(), { start: 5, end: 5 });
+    assert.equal(editorQuery(accepted, tracker.read(), false), null);
+    const move = editorArrow({ cells: [[{}], [{}]] }, accepted, tracker.read(), { rowIndex: -1, columnIndex: 0 });
+    if (mode === "enter") assert.deepEqual(move.extent, { rowIndex: 0, columnIndex: 0 });
+    else assert.equal(move, "native");
+  }
+});
 
 test("only Enter and Edit modes offer suggestions outside composition", () => {
   const selection = { start: 2, end: 2 };

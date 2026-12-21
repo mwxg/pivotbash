@@ -7,11 +7,13 @@ type FormulaBarProps = {
   inputRef: RefObject<HTMLInputElement | null>;
   cellEditorRef: RefObject<HTMLInputElement | null>;
   onKeyDown: KeyboardEventHandler<HTMLInputElement>;
+  onCompositionStart: () => void;
+  onCompositionEnd: () => void;
 };
 
 const buttonClass = "flex size-7 shrink-0 items-center justify-center enabled:hover:bg-nav-highlight disabled:text-marquee focus-visible:outline-accent";
 
-export function FormulaBar({ inputRef, cellEditorRef, onKeyDown }: FormulaBarProps) {
+export function FormulaBar({ inputRef, cellEditorRef, onKeyDown, onCompositionStart, onCompositionEnd }: FormulaBarProps) {
   const { state, actions, editorSelection, finishEditOnBlur } = useWorksheetContext();
   const { activeCell, activeContents, edit, sheet } = state;
   const { rowIndex, columnIndex } = activeCell;
@@ -82,6 +84,8 @@ export function FormulaBar({ inputRef, cellEditorRef, onKeyDown }: FormulaBarPro
           actions.updateDraft(event.currentTarget.value);
         }}
         onKeyDown={onKeyDown}
+        onCompositionStart={onCompositionStart}
+        onCompositionEnd={onCompositionEnd}
       />
     </div>
   );

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { FormulaBar } from "./FormulaBar";
+import { FunctionAutocomplete } from "./FunctionAutocomplete";
+import { useFunctionAutocomplete } from "./useFunctionAutocomplete";
 import { editorArrow } from "./editing/keyboard-point";
 import { worksheetReferences } from "./editing/reference-highlighting";
 import { revealReference } from "./editing/reveal-reference";
@@ -25,6 +27,7 @@ const arrowDirections = new Map<string, CellPosition>([
 
 export function Worksheet({ validationRanges, showFormulaBar }: { validationRanges?: string[]; showFormulaBar: boolean }) {
   const controller = useWorksheetContext();
+  const autocomplete = useFunctionAutocomplete(controller);
   const handleSelection = useMouseSelection(controller);
   const { state, actions, editorSelection, focusSelectedCell, finishEditOnBlur } = controller;
   const { sheet, editable, activeCell, edit, clipboardRange, saveEnabled } = state;
@@ -165,6 +168,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
     }
     if (event.nativeEvent.isComposing) return;
     if (edit && event.target instanceof HTMLInputElement) {
+      if (autocomplete.handleKey(event)) return;
       handleEditorKeyDown(event);
       return;
     }
@@ -236,11 +240,13 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
   return (
     <>
       {editable && showFormulaBar && (
-        <FormulaBar inputRef={formulaInput} cellEditorRef={cellEditor} onKeyDown={handleKeyDown} />
+        <FormulaBar inputRef={formulaInput} cellEditorRef={cellEditor} onKeyDown={handleKeyDown} {...autocomplete.composition} />
       )}
+      {autocomplete.menu && <FunctionAutocomplete {...autocomplete.menu} />}
       <div className="isolate min-h-32 flex-1 overflow-auto scroll-pt-6 scroll-pl-8">
         <table
           ref={table}
+          {...autocomplete.composition}
           aria-label="Worksheet"
           data-readonly={!editable}
           className="w-max border-collapse bg-worksheet data-[readonly=true]:[--worksheet-selection-color:var(--color-gray-500)]"

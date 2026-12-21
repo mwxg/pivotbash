@@ -19,6 +19,28 @@ function editor(value, start, end = start) {
   };
 }
 
+test("autocomplete subscribers see editor, caret and text changes without duplicate captures", () => {
+  const tracker = createEditorSelection();
+  const updates = [];
+  const unsubscribe = tracker.subscribe(() => updates.push(tracker.getSnapshot()));
+  const cell = editor("=MA", 3);
+  tracker.capture(cell);
+  tracker.capture(cell);
+  cell.setSelectionRange(2, 2);
+  tracker.capture(cell);
+  cell.value = "=MI";
+  tracker.capture(cell);
+  const bar = editor(cell.value, 2);
+  tracker.capture(bar);
+  tracker.sync(undefined);
+  unsubscribe();
+  tracker.capture(cell);
+  assert.deepEqual(updates.map(item => item?.value), ["=MA", "=MA", "=MI", "=MI", undefined]);
+  assert.equal(updates[0].selection.start, 3);
+  assert.equal(updates[1].selection.start, 2);
+  assert.equal(updates[3].input, bar);
+});
+
 test("locking restores only the focused input's caret or selected reference", () => {
   const selection = createEditorSelection();
   const cell = editor("=B2", 3);
