@@ -61,6 +61,7 @@ export default function Docs() {
             ["Arrow keys in Point mode", "Move the reference one cell. If you selected a range, move from its last endpoint and return to a single cell."],
             ["Shift + Arrow", "In Point mode, keep the first cell fixed and move the other end of the range."],
             ["F2", "Stop pointing and edit the formula text."],
+            ["F4", "Cycle the locks on the pointed reference, the selected address or range, or the address at the text cursor."],
             ["Enter or Tab", "Confirm the formula and move down or right. Hold Shift to move up or left."],
             ["Esc", "Discard the entire edit and restore the original cell contents."],
           ]}
@@ -72,6 +73,18 @@ export default function Docs() {
             ["Drag across cells", "Insert a range in either direction."],
             ["Shift+Click", "While pointing, extend or shrink the blue range from the first cell you picked. Keep dragging to adjust the endpoint."],
             ["Replace a reference", "After releasing the mouse, click or drag again without Shift to replace the blue reference."],
+          ]}
+        />
+        <ReferenceGroup
+          title="Reference locking"
+          entries={[
+            ["F4 cycle", "A1 → $A$1 → A$1 → $A1 → A1. Each press changes which parts stay fixed when you copy or fill a formula."],
+            ["A1 · Relative", "Both the column and row adjust."],
+            ["$A$1 · Absolute", "Both the column and row stay fixed."],
+            ["A$1 · Mixed", "The row stays fixed and the column adjusts."],
+            ["$A1 · Mixed", "The column stays fixed and the row adjusts."],
+            ["Ranges", "Select the whole range to cycle both addresses independently. Place the text cursor in one address to change only that end."],
+            ["Point mode", "F4 changes the part you picked. Arrow keys, Shift + Arrow and Shift+Click keep its locks. A new click without Shift starts a relative reference."],
           ]}
         />
       </section>
@@ -125,6 +138,7 @@ export default function Docs() {
           title="Editing"
           entries={[
             ["F2", "Edit the active cell in place."],
+            ["F4", "Cycle reference locks while editing a formula."],
             ["Ctrl + F2", "Move the cursor to the end of the formula bar."],
             ["Enter", "Confirm the edit and move down. Hold Shift to move up."],
             ["Tab", "Confirm the edit and move right. Hold Shift to move left."],

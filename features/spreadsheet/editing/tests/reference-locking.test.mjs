@@ -1,8 +1,34 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cycleReferenceLocks, lockDraftReference } from "../reference-locking.ts";
+import { preparePasteBlock } from "../../clipboard.ts";
+import { fillCells } from "../../fill.ts";
+import { parseRange } from "../../ranges.ts";
+import { bookFromInputs } from "../../tests/helpers.mjs";
+import { pasteCells } from "../../workbook.ts";
 
 const caret = start => ({ start, end: start });
+
+test("F4 mixed locks produce the same calculated result through copy and two-axis fill", () => {
+  let state = { draft: "=A2*B1", selection: caret(3) };
+  for (let i = 0; i < 3; i++) state = lockDraftReference(state.draft, state.selection);
+  state = lockDraftReference(state.draft, caret(state.draft.length));
+  state = lockDraftReference(state.draft, state.selection);
+  assert.equal(state.draft, "=$A2*B$1");
+  const book = bookFromInputs(["", "2", "3"], ["4", state.draft, ""], ["5", "", ""]);
+  const down = fillCells(book, 0, parseRange("B2:B3"), "down");
+  const filled = fillCells(down, 0, parseRange("B2:C3"), "right");
+  const sheet = book.sheets[0];
+  const block = preparePasteBlock({
+    kind: "copy", source: { rowIndex: 1, columnIndex: 1 }, block: [[sheet.cells[1][1]]],
+  }, { rowIndex: 2, columnIndex: 2 }, sheet);
+  const copied = pasteCells(book, 0, 2, 2, block);
+  for (const result of [copied, filled]) {
+    const cell = result.sheets[0].cells[2][2];
+    assert.equal(cell.formula, "=$A3*C$1");
+    assert.equal(cell.value, 15);
+  }
+});
 
 test("a caret targets one endpoint and tracks letters and digits across repeated presses", () => {
   let state = { draft: "=SUM(AA100:B5)", selection: caret(8) };
