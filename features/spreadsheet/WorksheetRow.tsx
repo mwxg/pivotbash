@@ -8,8 +8,6 @@ type WorksheetRowProps = {
   row: Cell[];
   rowIndex: number;
   activeColumn?: number;
-  selectedFirst?: number;
-  selectedLast?: number;
   references?: ReferenceOutline[];
   clipboardFirst?: number;
   clipboardLast?: number;
@@ -19,7 +17,8 @@ type WorksheetRowProps = {
   draft?: string;
   focusEditor: (input: HTMLInputElement | null) => void;
   captureSelection: (input: HTMLInputElement) => void;
-  focusSelectedCell: (button: HTMLButtonElement | null) => void;
+  mountButton: (button: HTMLButtonElement | null) => void;
+  mountActiveButton: (button: HTMLButtonElement | null) => void;
   onDraftChange: (event: ChangeEvent<HTMLInputElement>) => void;
 };
 
@@ -62,35 +61,19 @@ function outlineEdges(
 }
 
 export const WorksheetRow = memo(function WorksheetRow({
-  highlights,
-  row,
-  rowIndex,
-  activeColumn,
-  selectedFirst,
-  selectedLast,
-  references,
-  clipboardFirst,
-  clipboardLast,
-  clipboardTop,
-  clipboardBottom,
-  editColumn,
-  draft,
-  focusEditor,
-  captureSelection,
-  focusSelectedCell,
-  onDraftChange,
-}: WorksheetRowProps) {
-  const selectedWholeRow = selectedFirst === 0 && selectedLast === row.length - 1;
-  const headerBackground = selectedWholeRow
+  selection, ...cells
+}: WorksheetRowProps & { selection: "none" | "partial" | "whole" }) {
+  const { rowIndex } = cells;
+  const headerBackground = selection === "whole"
     ? "bg-worksheet-selection-header"
-    : selectedFirst === undefined ? "bg-worksheet" : "bg-range-fill";
+    : selection === "none" ? "bg-worksheet" : "bg-range-fill";
 
   return (
     <tr>
       <th
         scope="row"
         className={`sticky left-0 z-30 min-w-8 ${headerBackground} ${
-          selectedFirst !== undefined
+          selection !== "none"
             ? "after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:border-r-2 after:border-worksheet-selection"
             : ""
         }`}
@@ -106,9 +89,33 @@ export const WorksheetRow = memo(function WorksheetRow({
           {rowIndex + 1}
         </button>
       </th>
+      <RowCells {...cells} />
+    </tr>
+  );
+});
+
+const RowCells = memo(function RowCells({
+  highlights,
+  row,
+  rowIndex,
+  activeColumn,
+  references,
+  clipboardFirst,
+  clipboardLast,
+  clipboardTop,
+  clipboardBottom,
+  editColumn,
+  draft,
+  focusEditor,
+  captureSelection,
+  mountButton,
+  mountActiveButton,
+  onDraftChange,
+}: WorksheetRowProps) {
+  return (
+    <>
       {row.map((cell, columnIndex) => {
         const isActive = columnIndex === activeColumn;
-        const isSelected = containsColumn(columnIndex, selectedFirst, selectedLast);
         const highlighted = highlights === "all" || highlights?.some(range =>
           rowIndex >= range.firstRow && rowIndex <= range.lastRow &&
           containsColumn(columnIndex, range.firstColumn, range.lastColumn)
@@ -178,13 +185,12 @@ export const WorksheetRow = memo(function WorksheetRow({
                 />
               ) : (
                 <button
-                  ref={isActive ? focusSelectedCell : undefined}
+                  ref={isActive ? mountActiveButton : mountButton}
                   type="button"
                   tabIndex={isActive ? 0 : -1}
                   data-row={rowIndex}
                   data-column={columnIndex}
                   aria-label={`${address}, ${cell.value === null && !cell.formula ? "blank" : displayValue}`}
-                  aria-pressed={isSelected}
                   className={`${alignedCellClass} overflow-hidden`}
                 >
                   {displayValue}
@@ -194,6 +200,6 @@ export const WorksheetRow = memo(function WorksheetRow({
           </td>
         );
       })}
-    </tr>
+    </>
   );
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { memo, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { FormulaBar } from "./FormulaBar";
 import { FunctionAutocomplete } from "./FunctionAutocomplete";
 import { useFunctionAutocomplete } from "./useFunctionAutocomplete";
@@ -10,6 +10,7 @@ import { revealReference } from "./editing/reveal-reference";
 import { parseRange } from "./ranges";
 import { dataBoundary, pageTarget, worksheetBoundary } from "./navigation";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
+import { useSelectionButtons } from "./rendering/useSelectionButtons";
 import { SelectionOverlay } from "./rendering/SelectionOverlay";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
 import { useWorksheetContext } from "./WorksheetContext";
@@ -275,9 +276,8 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
 
   const clipboardBounds = clipboardRange?.bounds;
   const references = useMemo(() => worksheetReferences(edit, sheet.cells.length), [edit, sheet.cells.length]);
-  const selectedColumnBackground = firstRow === 0 && lastRow === sheet.cells.length - 1
-    ? "bg-worksheet-selection-header"
-    : "bg-range-fill";
+  const wholeRows = firstColumn === 0 && lastColumn === columns.length - 1;
+  const buttons = useSelectionButtons(table, state.selectionBounds, activeCell, focusSelectedCell);
 
   return (
     <>
@@ -306,43 +306,12 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
                 (!event.relatedTarget || event.relatedTarget !== formulaInput.current)) finishEditOnBlur();
           }}
         >
-          <thead>
-            <tr>
-              <td className="sticky top-0 left-0 z-40 bg-worksheet">
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  data-header="all"
-                  aria-label="Select entire worksheet"
-                  className="flex h-6 w-full items-end justify-end p-1 hover:bg-nav-highlight"
-                >
-                  <span aria-hidden className="pointer-events-none border-b-12 border-l-12 border-b-muted border-l-transparent" />
-                </button>
-              </td>
-              {columns.map((_, columnIndex) => (
-                <th
-                  key={columnIndex}
-                  scope="col"
-                  className={`sticky top-0 z-30 h-6 text-center ${
-                    columnIndex >= firstColumn && columnIndex <= lastColumn
-                      ? `${selectedColumnBackground} after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-worksheet-selection`
-                      : "bg-worksheet"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    data-header="column"
-                    data-index={columnIndex}
-                    aria-label={`Select column ${columnLabel(columnIndex)}`}
-                    className="block h-full w-full select-none hover:bg-nav-highlight"
-                  >
-                    {columnLabel(columnIndex)}
-                  </button>
-                </th>
-              ))}
-            </tr>
-          </thead>
+          <ColumnHeaders
+            count={columns.length}
+            firstColumn={firstColumn}
+            lastColumn={lastColumn}
+            whole={firstRow === 0 && lastRow === sheet.cells.length - 1}
+          />
           <tbody>
             {sheet.cells.map((row, rowIndex) => {
               const inSelection = rowIndex >= firstRow && rowIndex <= lastRow;
@@ -359,8 +328,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
                   row={row}
                   rowIndex={rowIndex}
                   activeColumn={activeCell.rowIndex === rowIndex ? activeCell.columnIndex : undefined}
-                  selectedFirst={inSelection ? firstColumn : undefined}
-                  selectedLast={inSelection ? lastColumn : undefined}
+                  selection={!inSelection ? "none" : wholeRows ? "whole" : "partial"}
                   references={references.get(rowIndex)}
                   clipboardFirst={rowClipboard?.firstColumn}
                   clipboardLast={rowClipboard?.lastColumn}
@@ -370,7 +338,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
                   draft={rowEdit?.draft}
                   focusEditor={focusEditor}
                   captureSelection={editorSelection.capture}
-                  focusSelectedCell={focusSelectedCell}
+                  {...buttons}
                   onDraftChange={handleDraftChange}
                 />
               );
@@ -382,3 +350,54 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
     </>
   );
 }
+
+const ColumnHeaders = memo(function ColumnHeaders({ count, firstColumn, lastColumn, whole }: {
+  count: number;
+  firstColumn: number;
+  lastColumn: number;
+  whole: boolean;
+}) {
+  const selectedColumnBackground = whole
+    ? "bg-worksheet-selection-header"
+    : "bg-range-fill";
+
+  return (
+    <thead>
+      <tr>
+        <td className="sticky top-0 left-0 z-40 bg-worksheet">
+          <button
+            type="button"
+            tabIndex={-1}
+            data-header="all"
+            aria-label="Select entire worksheet"
+            className="flex h-6 w-full items-end justify-end p-1 hover:bg-nav-highlight"
+          >
+            <span aria-hidden className="pointer-events-none border-b-12 border-l-12 border-b-muted border-l-transparent" />
+          </button>
+        </td>
+        {Array.from({ length: count }, (_, columnIndex) => (
+          <th
+            key={columnIndex}
+            scope="col"
+            className={`sticky top-0 z-30 h-6 text-center ${
+              columnIndex >= firstColumn && columnIndex <= lastColumn
+                ? `${selectedColumnBackground} after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-worksheet-selection`
+                : "bg-worksheet"
+            }`}
+          >
+            <button
+              type="button"
+              tabIndex={-1}
+              data-header="column"
+              data-index={columnIndex}
+              aria-label={`Select column ${columnLabel(columnIndex)}`}
+              className="block h-full w-full select-none hover:bg-nav-highlight"
+            >
+              {columnLabel(columnIndex)}
+            </button>
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+});

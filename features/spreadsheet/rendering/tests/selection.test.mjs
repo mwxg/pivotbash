@@ -17,9 +17,17 @@ test("fill strips cover every selected cell except the active cell exactly once"
           for (let c = part.firstColumn; c <= part.lastColumn; c++) cells.push(10 * r + c);
         }
       }
-      assert.deepEqual(cells.sort(), [11,12,13,21,22,23,31,32,33].filter(n => n !== 10 * row + col));
+      assert.deepEqual(cells.sort(), [11, 12, 13, 21, 22, 23, 31, 32, 33].filter(n => n !== 10 * row + col));
     }
   }
+});
+
+test("moving a range marks only the departing and entering columns", () => {
+  const moved = { ...range, firstColumn: 2, lastColumn: 4 };
+  assert.deepEqual(subtractRange(range, moved), [{ ...range, lastColumn: 1 }]);
+  assert.deepEqual(subtractRange(moved, range), [{ ...moved, firstColumn: 4 }]);
+  assert.deepEqual(subtractRange(range, range), []);
+  assert.deepEqual(subtractRange(range, { ...range, firstRow: 4, lastRow: 5 }), [range]);
 });
 
 test("a single selected cell needs no fill", () => {
