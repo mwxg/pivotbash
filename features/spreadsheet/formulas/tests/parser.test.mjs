@@ -10,12 +10,22 @@ function tree(node) {
     case "error": return node.code;
     case "range": return [":", formatReference(node.start), formatReference(node.end)];
     case "function": return [node.name, ...node.arguments.map(tree)];
+    case "literal":
     case "number": return node.value;
     case "reference": return formatReference(node.reference);
     case "unary": return [node.operator, tree(node.operand)];
     case "binary": return [node.operator, tree(node.left), tree(node.right)];
   }
 }
+
+test("comparisons follow arithmetic and group left to right inside expressions", () => {
+  assert.deepEqual(tree(parseFormula("=1+2<=3*4<>FALSE")), ["<>", ["<=", ["+", 1, 2], ["*", 3, 4]], false]);
+  assert.deepEqual(tree(parseFormula("=SUM((A1>0)*2,B1=TRUE)")), ["SUM", ["*", [">", "A1", 0], 2], ["=", "B1", true]]);
+  assert.deepEqual(tree(parseFormula('=A1="a""b"')), ["=", "A1", 'a"b']);
+  for (const source of ["==1", "=1==2", "=1=>2", "=1><2", "=1< =2", "=A1<>", '=A1="open']) {
+    assert.throws(() => parseFormula(source), FormulaSyntaxError, source);
+  }
+});
 
 test("parentheses override arithmetic precedence", () => {
   assert.deepEqual(tree(parseFormula("=2+3*4^5")), ["+", 2, ["*", 3, ["^", 4, 5]]]);

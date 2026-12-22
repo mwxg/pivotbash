@@ -39,6 +39,7 @@ function calculate(operator: BinaryOperator, left: number, right: number): Numer
       if (left === 0 && right < 0) return formulaError("#DIV/0!");
       if (left === 0 && right === 0) return formulaError("#NUM!");
       return finite(left ** right);
+    default: return formulaError("#VALUE!");
   }
 }
 
@@ -54,6 +55,7 @@ function evaluateCall(node: Extract<FormulaNode, { type: "function" }>, context:
 }
 
 export function evaluateFormula(expression: FormulaNode, context: EvaluationContext): CellValue {
+  if (expression.type === "literal") return expression.value;
   if (expression.type === "function") return evaluateCall(expression, context);
   // Only arithmetic coerces text and booleans. A direct reference preserves their types.
   if (expression.type === "reference") {

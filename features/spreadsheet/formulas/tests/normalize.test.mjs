@@ -27,7 +27,8 @@ test("normalizes nested calls and locked endpoints without reformatting argument
 });
 
 test("leaves plain text and untokenizable formulas intact", () => {
-  for (const source of ["", "a1", "=a1+b0", '=a1+"b2"', "=sum(a1:b0)"]) {
+  assert.equal(normalizeFormula('=a1+"b2"'), '=A1+"b2"');
+  for (const source of ["", "a1", "=a1+b0", '=a1+"b2', "=sum(a1:b0)"]) {
     assert.equal(normalizeFormula(source), source);
   }
 });

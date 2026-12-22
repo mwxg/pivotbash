@@ -2,7 +2,8 @@ import { tokenizeFormula } from "./tokenizer.ts";
 import { FormulaSyntaxError, type BinaryOperator, type FormulaNode, type FormulaToken } from "./types.ts";
 
 const precedence: Record<BinaryOperator, number> = {
-  "+": 1, "-": 1, "*": 2, "/": 2, "^": 3,
+  "=": 1, "<>": 1, "<": 1, ">": 1, "<=": 1, ">=": 1,
+  "+": 2, "-": 2, "*": 3, "/": 3, "^": 4,
 };
 
 export function parseFormula(source: string): FormulaNode {
@@ -43,6 +44,7 @@ export function parseTokens(tokens: FormulaToken[], sourceLength: number): Formu
     if (!token) throw new FormulaSyntaxError("Expected an operand", sourceLength);
     if (depth > 256) throw new FormulaSyntaxError("Formula nested too deeply", token.start);
     if (token.type === "number") return { type: "number", value: token.value };
+    if (token.type === "literal") return { type: "literal", value: token.value };
     if (token.type === "error") return { type: "error", code: token.code };
     if (token.type === "identifier") return functionCall(token.name, depth);
     if (token.type === "reference") {

@@ -1,8 +1,12 @@
 import type { FormulaErrorCode } from "./errors";
 import type { CellReference } from "./references";
 
-export type BinaryOperator = "+" | "-" | "*" | "/" | "^";
+export type ArithmeticOperator = "+" | "-" | "*" | "/" | "^";
+export type ComparisonOperator = "=" | "<>" | "<" | ">" | "<=" | ">=";
+export type BinaryOperator = ArithmeticOperator | ComparisonOperator;
+type Literal = { type: "literal"; value: string | boolean };
 export type FormulaToken = { start: number; end: number } & (
+  | Literal
   | { type: "error"; code: FormulaErrorCode }
   | { type: "number"; value: number }
   | { type: "reference"; reference: CellReference }
@@ -11,6 +15,7 @@ export type FormulaToken = { start: number; end: number } & (
 );
 
 export type FormulaNode =
+  | Literal
   | { type: "range"; start: CellReference; end: CellReference }
   | { type: "function"; name: string; arguments: FormulaNode[] }
   | { type: "error"; code: FormulaErrorCode }

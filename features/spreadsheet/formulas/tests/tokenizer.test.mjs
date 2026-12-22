@@ -3,6 +3,14 @@ import test from "node:test";
 import { tokenizeFormula } from "../tokenizer.ts";
 import { FormulaSyntaxError } from "../types.ts";
 
+test("comparison tokens preserve offsets and consume the longest operator", () => {
+  for (const symbol of ["=", "<>", "<", ">", "<=", ">="]) {
+    const tokens = tokenizeFormula(`=A1 ${symbol} B2`);
+    assert.equal(tokens.length, 3);
+    assert.deepEqual(tokens[1], { type: "symbol", symbol, start: 4, end: 4 + symbol.length });
+  }
+});
+
 test("tokens preserve source offsets and reference locks across whitespace", () => {
   assert.deepEqual(tokenizeFormula("= $ab4 + 5%"), [
     { type: "reference", start: 2, end: 6, reference: {

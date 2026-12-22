@@ -65,7 +65,8 @@ test("either invalid endpoint replaces only its range with a parseable reference
 
 test("zero movement, constants, unsupported syntax and malformed formulas stay intact", () => {
   assert.equal(translateFormula("= a1 + b1", a1, a1), "= a1 + b1");
-  for (const source of ["A1", "=10+20", "=A1+", "=(A1", "=A1 B1", "=A1+B0", '=A1+"B1"', "=SUM(A1:B2", "=SUM(A1:)"]) {
+  assert.equal(translateFormula('=A1+"B1"', a1, b1), '=B1+"B1"');
+  for (const source of ["A1", "=10+20", "=A1+", "=(A1", "=A1 B1", "=A1+B0", '=A1+"B1', "=SUM(A1:B2", "=SUM(A1:)"]) {
     assert.equal(translateFormula(source, a1, b1), source);
   }
 });
