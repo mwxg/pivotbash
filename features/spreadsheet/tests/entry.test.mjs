@@ -3,6 +3,7 @@ import test from "node:test";
 import { entryBlock, entryFromInput, isEntryShortcut } from "../entry.ts";
 import { autocompleteKey } from "../editing/function-autocomplete.ts";
 import { pointReference } from "../editing/point.ts";
+import { fillCells } from "../fill.ts";
 import { cellBounds } from "../ranges.ts";
 import { cellFromInput, pasteCells } from "../workbook.ts";
 import { bookFromInputs } from "./helpers.mjs";
@@ -97,4 +98,32 @@ test("reject an invalid range or an edit outside the selection without a partial
   for (const bounds of [range(0, 0, 2, 1), range(0, 0, 1, 2), range(-1, 0, 1, 1), range(1, 0, 1, 1)]) {
     assert.equal(entryBlock(sheet, bounds, cell(0, 0), entry), null);
   }
+});
+
+test("a single-cell entry changes only the target and respects read-only workbooks", () => {
+  const book = bookFromInputs(["left", "old", "right"]);
+  const bounds = range(0, 1, 0, 1);
+  const source = cell(0, 1);
+  const result = enter(book, bounds, source, "new");
+  assert.deepEqual(result.sheets[0].cells[0].map(c => c.value), ["left", "new", "right"]);
+  const readOnly = { ...book, editable: false };
+  assert.equal(enter(readOnly, bounds, source, "new"), readOnly);
+});
+
+test("reusing unchanged source values preserves text that looks numeric or Boolean", () => {
+  const sheet = bookFromInputs(["", ""]).sheets[0];
+  for (const value of ["0012", "FALSE", false]) {
+    const original = { ...sheet.cells[0][0], value };
+    const block = entryBlock(sheet, range(0, 0, 0, 1), cell(0, 0), original);
+    assert.deepEqual(block[0].map(c => c.value), [value, value]);
+  }
+});
+
+test("fill down after a horizontal formula entry translates each column independently", () => {
+  const book = bookFromInputs(["2", "", ""], ["3", "", ""]);
+  const entered = enter(book, range(0, 1, 0, 2), cell(0, 1), "=A1*2");
+  const result = fillCells(entered, 0, range(0, 1, 1, 2), "down");
+  const rows = result.sheets[0].cells;
+  assert.deepEqual(rows[1].map(c => c.formula), [null, "=A2*2", "=B2*2"]);
+  assert.deepEqual(rows[1].map(c => c.value), [3, 6, 12]);
 });

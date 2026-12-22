@@ -145,6 +145,7 @@ export default function Docs() {
             ["F4", "Cycle reference locks while editing a formula."],
             ["Ctrl + F2", "Move the cursor to the end of the formula bar."],
             ["Enter", "Confirm the edit and move down. Hold Shift to move up."],
+            ["Ctrl + Enter", "Apply the entry from the cell or formula bar to every selected cell. Relative references adjust from the active cell. The selection and active cell stay in place."],
             ["Tab", "Accept a function suggestion if the list is open. Otherwise, confirm the edit and move right. Shift + Tab confirms and moves left."],
             ["Esc", "Dismiss the suggestion list if open. Otherwise, cancel the current edit."],
             ["Delete", "Clear the contents of the selected cells."],
