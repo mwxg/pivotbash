@@ -54,6 +54,7 @@ html::-webkit-scrollbar {
 
 :root {
   --worksheet-selection-color: var(--color-accent);
+  --worksheet-fill-opacity: 1;
   --formula-reference-1: #2563eb;
   --formula-reference-2: #dc2626;
   --formula-reference-3: #9333ea;

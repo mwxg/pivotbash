@@ -377,7 +377,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
             })}
           </tbody>
         </table>
-        <SelectionOverlay table={table} bounds={state.selectionBounds} />
+        <SelectionOverlay table={table} bounds={state.selectionBounds} activeCell={activeCell} />
       </div>
     </>
   );

@@ -113,7 +113,6 @@ export const WorksheetRow = memo(function WorksheetRow({
           rowIndex >= range.firstRow && rowIndex <= range.lastRow &&
           containsColumn(columnIndex, range.firstColumn, range.lastColumn)
         );
-        const background = isSelected && !isActive ? "bg-range-fill" : highlighted ? "bg-validation-fill" : "";
         // Apply one tint even when ranges overlap. The active reference comes first.
         const tint = references?.find(({ bounds }) => containsColumn(columnIndex, bounds.firstColumn, bounds.lastColumn));
         const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom, 1);
@@ -125,7 +124,7 @@ export const WorksheetRow = memo(function WorksheetRow({
         return (
           <td
             key={columnIndex}
-            className={`relative border border-gridline p-0 ${background}`}
+            className={`relative border border-gridline p-0 ${highlighted ? "bg-validation-fill" : ""}`}
           >
             <div className="relative">
               {tint && (
