@@ -11,7 +11,7 @@ import { parseRange } from "./ranges";
 import { dataBoundary, pageTarget, worksheetBoundary } from "./navigation";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
 import { useSelectionButtons } from "./rendering/useSelectionButtons";
-import { SelectionOverlay } from "./rendering/SelectionOverlay";
+import { WorksheetOverlays } from "./rendering/WorksheetOverlays";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
 import { useWorksheetContext } from "./WorksheetContext";
 import { useMouseSelection } from "./useMouseSelection";
@@ -274,7 +274,6 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
     }
   }
 
-  const clipboardBounds = clipboardRange?.bounds;
   const references = useMemo(() => worksheetReferences(edit, sheet.cells.length), [edit, sheet.cells.length]);
   const wholeRows = firstColumn === 0 && lastColumn === columns.length - 1;
   const buttons = useSelectionButtons(table, state.selectionBounds, activeCell, focusSelectedCell);
@@ -315,10 +314,6 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
           <tbody>
             {sheet.cells.map((row, rowIndex) => {
               const inSelection = rowIndex >= firstRow && rowIndex <= lastRow;
-              const rowClipboard = clipboardBounds &&
-                rowIndex >= clipboardBounds.firstRow && rowIndex <= clipboardBounds.lastRow
-                ? clipboardBounds
-                : undefined;
               const rowEdit = edit?.rowIndex === rowIndex ? edit : null;
 
               return (
@@ -330,10 +325,6 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
                   activeColumn={activeCell.rowIndex === rowIndex ? activeCell.columnIndex : undefined}
                   selection={!inSelection ? "none" : wholeRows ? "whole" : "partial"}
                   references={references.get(rowIndex)}
-                  clipboardFirst={rowClipboard?.firstColumn}
-                  clipboardLast={rowClipboard?.lastColumn}
-                  clipboardTop={rowIndex === rowClipboard?.firstRow}
-                  clipboardBottom={rowIndex === rowClipboard?.lastRow}
                   editColumn={rowEdit?.columnIndex}
                   draft={rowEdit?.draft}
                   focusEditor={focusEditor}
@@ -345,7 +336,12 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
             })}
           </tbody>
         </table>
-        <SelectionOverlay table={table} bounds={state.selectionBounds} activeCell={activeCell} />
+        <WorksheetOverlays
+          table={table}
+          bounds={state.selectionBounds}
+          activeCell={activeCell}
+          clipboard={clipboardRange?.bounds}
+        />
       </div>
     </>
   );

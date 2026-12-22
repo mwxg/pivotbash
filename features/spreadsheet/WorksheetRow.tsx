@@ -9,10 +9,6 @@ type WorksheetRowProps = {
   rowIndex: number;
   activeColumn?: number;
   references?: ReferenceOutline[];
-  clipboardFirst?: number;
-  clipboardLast?: number;
-  clipboardTop: boolean;
-  clipboardBottom: boolean;
   editColumn?: number;
   draft?: string;
   focusEditor: (input: HTMLInputElement | null) => void;
@@ -100,10 +96,6 @@ const RowCells = memo(function RowCells({
   rowIndex,
   activeColumn,
   references,
-  clipboardFirst,
-  clipboardLast,
-  clipboardTop,
-  clipboardBottom,
   editColumn,
   draft,
   focusEditor,
@@ -122,7 +114,6 @@ const RowCells = memo(function RowCells({
         );
         // Apply one tint even when ranges overlap. The active reference comes first.
         const tint = references?.find(({ bounds }) => containsColumn(columnIndex, bounds.firstColumn, bounds.lastColumn));
-        const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom, 1);
         const address = cellAddress(rowIndex, columnIndex);
         const displayValue = displayCellValue(cell);
         const alignedCellClass = `${cellClass} ${alignmentClasses[resolveAlignment(cell)]}`;
@@ -158,12 +149,6 @@ const RowCells = memo(function RowCells({
                   />
                 );
               })}
-              {clipboardEdges && (
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-px z-20 border-dashed border-worksheet-selection ${clipboardEdges}`}
-                />
-              )}
               <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
                 {isEditing ? (
                   <span className="grid">
