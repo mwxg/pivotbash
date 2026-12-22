@@ -10,6 +10,7 @@ import { revealReference } from "./editing/reveal-reference";
 import { parseRange } from "./ranges";
 import { dataBoundary, pageTarget, worksheetBoundary } from "./navigation";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
+import { SelectionOverlay } from "./rendering/SelectionOverlay";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
 import { useWorksheetContext } from "./WorksheetContext";
 import { useMouseSelection } from "./useMouseSelection";
@@ -284,13 +285,15 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
         <FormulaBar inputRef={formulaInput} cellEditorRef={cellEditor} onKeyDown={handleKeyDown} {...autocomplete.composition} />
       )}
       {autocomplete.menu && <FunctionAutocomplete {...autocomplete.menu} />}
-      <div className="isolate min-h-32 flex-1 overflow-auto scroll-pt-6 scroll-pl-8">
+      <div
+        data-readonly={!editable}
+        className="relative isolate min-h-32 flex-1 overflow-auto scroll-pt-6 scroll-pl-8 data-[readonly=true]:[--worksheet-selection-color:var(--color-gray-500)]"
+      >
         <table
           ref={table}
           {...autocomplete.composition}
           aria-label="Worksheet"
-          data-readonly={!editable}
-          className="w-max border-collapse bg-worksheet data-[readonly=true]:[--worksheet-selection-color:var(--color-gray-500)]"
+          className="w-max border-collapse bg-worksheet"
           onCopy={handleClipboardWrite}
           onCut={handleClipboardWrite}
           onPaste={handlePaste}
@@ -358,8 +361,6 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
                   activeColumn={activeCell.rowIndex === rowIndex ? activeCell.columnIndex : undefined}
                   selectedFirst={inSelection ? firstColumn : undefined}
                   selectedLast={inSelection ? lastColumn : undefined}
-                  selectedTop={rowIndex === firstRow}
-                  selectedBottom={rowIndex === lastRow}
                   references={references.get(rowIndex)}
                   clipboardFirst={rowClipboard?.firstColumn}
                   clipboardLast={rowClipboard?.lastColumn}
@@ -376,6 +377,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
             })}
           </tbody>
         </table>
+        <SelectionOverlay table={table} bounds={state.selectionBounds} />
       </div>
     </>
   );

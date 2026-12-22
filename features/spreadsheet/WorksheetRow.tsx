@@ -10,8 +10,6 @@ type WorksheetRowProps = {
   activeColumn?: number;
   selectedFirst?: number;
   selectedLast?: number;
-  selectedTop: boolean;
-  selectedBottom: boolean;
   references?: ReferenceOutline[];
   clipboardFirst?: number;
   clipboardLast?: number;
@@ -70,8 +68,6 @@ export const WorksheetRow = memo(function WorksheetRow({
   activeColumn,
   selectedFirst,
   selectedLast,
-  selectedTop,
-  selectedBottom,
   references,
   clipboardFirst,
   clipboardLast,
@@ -120,7 +116,6 @@ export const WorksheetRow = memo(function WorksheetRow({
         const background = isSelected && !isActive ? "bg-range-fill" : highlighted ? "bg-validation-fill" : "";
         // Apply one tint even when ranges overlap. The active reference comes first.
         const tint = references?.find(({ bounds }) => containsColumn(columnIndex, bounds.firstColumn, bounds.lastColumn));
-        const selectedEdges = outlineEdges(columnIndex, selectedFirst, selectedLast, selectedTop, selectedBottom, 2);
         const clipboardEdges = outlineEdges(columnIndex, clipboardFirst, clipboardLast, clipboardTop, clipboardBottom, 1);
         const address = cellAddress(rowIndex, columnIndex);
         const displayValue = displayCellValue(cell);
@@ -157,12 +152,6 @@ export const WorksheetRow = memo(function WorksheetRow({
                   />
                 );
               })}
-              {selectedEdges && (
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute -inset-0.5 z-10 border-worksheet-selection ${selectedEdges}`}
-                />
-              )}
               {clipboardEdges && (
                 <span
                   aria-hidden="true"
