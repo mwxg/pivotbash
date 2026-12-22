@@ -8,6 +8,35 @@ import { bookFromInputs } from "./helpers.mjs";
 const cell = (rowIndex, columnIndex) => ({ rowIndex, columnIndex });
 const range = (r1, c1, r2, c2) => cellBounds(cell(r1, c1), cell(r2, c2));
 
+test("relative formulas translate down a column and update outside dependents", () => {
+  const book = bookFromInputs(["2", "", "=SUM(B1:B3)"], ["4", "", ""], ["6", "", ""]);
+  const result = enter(book, range(0, 1, 2, 1), cell(0, 1), "=A1*2");
+  const rows = result.sheets[0].cells;
+  assert.deepEqual(rows.map(row => row[1].formula), ["=A1*2", "=A2*2", "=A3*2"]);
+  assert.deepEqual(rows.map(row => row[1].value), [4, 8, 12]);
+  assert.equal(rows[0][2].value, 24);
+});
+
+test("mixed locks translate in both directions from an interior active cell", () => {
+  const book = bookFromInputs(["1", "2", "3", "4"], ["5", "", "", ""], ["6", "", "", ""], ["7", "", "", ""]);
+  const result = enter(book, range(3, 3, 1, 1), cell(2, 2), "=$A3+C$1+$A$1");
+  const rows = result.sheets[0].cells;
+  assert.equal(rows[1][1].formula, "=$A2+B$1+$A$1");
+  assert.equal(rows[2][2].formula, "=$A3+C$1+$A$1");
+  assert.equal(rows[3][3].formula, "=$A4+D$1+$A$1");
+  assert.equal(rows[1][1].value, 8);
+  assert.equal(rows[3][3].value, 12);
+});
+
+test("out-of-bounds translations produce reference errors only at affected destinations", () => {
+  const book = bookFromInputs(["2", "3"], ["", ""]);
+  const result = enter(book, range(1, 0, 1, 1), cell(1, 1), "=SUM(A1:B1)");
+  const [left, right] = result.sheets[0].cells[1];
+  assert.equal(left.formula, "=SUM(#REF!)");
+  assert.equal(left.value.code, "#REF!");
+  assert.equal(right.value, 5);
+});
+
 function enter(book, bounds, source, input) {
   const block = entryBlock(book.sheets[0], bounds, source, entryFromInput(input));
   assert.ok(block);
