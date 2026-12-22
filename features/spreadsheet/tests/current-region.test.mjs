@@ -1,11 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { currentRegion, selectAllTarget } from "../navigation.ts";
+import { currentRegion, isRegionShortcut, selectAllTarget } from "../navigation.ts";
 import { cellBounds } from "../ranges.ts";
 import { bookFromInputs } from "./helpers.mjs";
 
 const cell = (rowIndex, columnIndex) => ({ rowIndex, columnIndex });
 const sheet = (...rows) => bookFromInputs(...rows).sheets[0];
+
+test("region shortcut accepts shifted 8 and Ctrl+asterisk including the number pad", () => {
+  const event = { ctrlKey: true, shiftKey: true, key: "*", code: "Digit8" };
+  assert.ok(isRegionShortcut(event));
+  assert.ok(isRegionShortcut({ ...event, key: "8", code: "" }));
+  assert.ok(isRegionShortcut({ ...event, key: "(", code: "Digit8" }));
+  assert.ok(isRegionShortcut({ ...event, shiftKey: false, code: "NumpadMultiply" }));
+});
+
+test("plain 8, other shortcuts and AltGr do not select a region", () => {
+  const event = { ctrlKey: true, shiftKey: true, key: "*", code: "Digit8" };
+  assert.equal(isRegionShortcut({ ...event, key: "8", shiftKey: false }), false);
+  assert.equal(isRegionShortcut({ ...event, ctrlKey: false }), false);
+  assert.equal(isRegionShortcut({ ...event, altKey: true }), false);
+  assert.equal(isRegionShortcut({ ...event, metaKey: true }), false);
+  assert.equal(isRegionShortcut({ ...event, key: "ArrowRight", code: "ArrowRight" }), false);
+});
 
 test("Ctrl+A selects the region, then the worksheet, and stays there", () => {
   const grid = sheet(["1", "2", ""], ["3", "4", ""], ["", "", ""]);

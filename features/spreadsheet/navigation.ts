@@ -47,6 +47,14 @@ export function currentRegion({ cells }: Sheet, origin: CellPosition): CellBound
   return { firstRow, lastRow, firstColumn, lastColumn };
 }
 
+type Shortcut = Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey">;
+
+export function isRegionShortcut(event: Shortcut) {
+  if (!event.ctrlKey || event.metaKey || event.altKey) return false;
+  return event.key === "*" ||
+    (event.shiftKey && (event.code === "Digit8" || event.key === "8"));
+}
+
 export function selectAllTarget(sheet: Sheet, active: CellPosition, selection: CellBounds) {
   const region = currentRegion(sheet, active);
   if (!region) return "sheet";

@@ -8,7 +8,7 @@ import { editorArrow } from "./editing/keyboard-point";
 import { worksheetReferences } from "./editing/reference-highlighting";
 import { revealReference } from "./editing/reveal-reference";
 import { parseRange } from "./ranges";
-import { dataBoundary, pageTarget, selectAllTarget, worksheetBoundary } from "./navigation";
+import { currentRegion, dataBoundary, isRegionShortcut, pageTarget, selectAllTarget, worksheetBoundary } from "./navigation";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
 import { useSelectionButtons } from "./rendering/useSelectionButtons";
 import { WorksheetOverlays } from "./rendering/WorksheetOverlays";
@@ -219,13 +219,17 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
 
     if (event.ctrlKey || event.metaKey) {
       const arrow = arrowDirections.get(event.key);
+      const regionOnly = isRegionShortcut(event);
       if (event.ctrlKey && !event.metaKey && arrow) {
         event.preventDefault();
         navigate(dataBoundary(sheet, origin, arrow), event.shiftKey);
-      } else if (!event.shiftKey && event.key.toLowerCase() === "a") {
+      } else if (regionOnly || (!event.shiftKey && event.key.toLowerCase() === "a")) {
         event.preventDefault();
         if (event.repeat || edit) return;
-        const target = selectAllTarget(sheet, activeCell, state.selectionBounds);
+        const target = regionOnly
+          ? currentRegion(sheet, activeCell)
+          : selectAllTarget(sheet, activeCell, state.selectionBounds);
+        if (!target) return;
         if (target === "sheet") actions.selectAll();
         else actions.selectArea(
           { rowIndex: target.firstRow, columnIndex: target.firstColumn },
