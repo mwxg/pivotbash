@@ -15,15 +15,24 @@ export function rangeRectangle(start: Edges, end: Edges, origin: Pick<Edges, "le
 
 // The table starts at the scroll content origin. Subtracting its position
 // cancels scrolling without measuring the viewport or listening to scroll.
-export function measureRange(table: HTMLTableElement, bounds: CellBounds) {
-  const { firstRow, firstColumn, lastRow, lastColumn } = bounds;
+export function measureLayers(table: HTMLTableElement, layers: readonly { bounds: CellBounds }[]) {
+  const origin = table.getBoundingClientRect();
   const rows = table.tBodies[0]?.rows;
-  // Skip the row header and use the same inner box as the cell decorations.
-  const first = rows?.[firstRow]?.cells[firstColumn + 1]?.firstElementChild;
-  const last = rows?.[lastRow]?.cells[lastColumn + 1]?.firstElementChild;
-  if (!first || !last) return null;
+  // Share corners only within this pass. Editing can resize any column.
+  const corners = new Map<Element, DOMRect>();
+  function measure(cell: Element) {
+    const existing = corners.get(cell);
+    if (existing) return existing;
+    const rect = cell.getBoundingClientRect();
+    corners.set(cell, rect);
+    return rect;
+  }
 
-  const start = first.getBoundingClientRect();
-  const end = first === last ? start : last.getBoundingClientRect();
-  return rangeRectangle(start, end, table.getBoundingClientRect());
+  return layers.map(({ bounds }) => {
+    const { firstRow, firstColumn, lastRow, lastColumn } = bounds;
+    // Skip the row header and measure the inner content boxes.
+    const first = rows?.[firstRow]?.cells[firstColumn + 1]?.firstElementChild;
+    const last = rows?.[lastRow]?.cells[lastColumn + 1]?.firstElementChild;
+    return first && last ? rangeRectangle(measure(first), measure(last), origin) : null;
+  });
 }

@@ -1,6 +1,11 @@
 // Paste into the browser console on a fresh production /sandbox page.
 (async () => {
   const table = document.querySelector('table[aria-label="Worksheet"]');
+  const first = table?.querySelector('button[data-row="0"][data-column="0"]');
+  if (!first || table.tBodies[0].rows.length !== 50 || table.tHead.rows[0].cells.length !== 27) {
+    throw Error("Open a fresh 50 × 26 sandbox worksheet before running the benchmark.");
+  }
+  first.focus();
   const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
   const press = async (key, modifiers = {}) => {
     document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {
@@ -30,7 +35,15 @@
     results.push({ direction, medianMs: samples.sort((a, b) => a - b)[1] });
   }
   await press("a", { ctrlKey: true });
-  const outlines = table.parentElement.querySelectorAll("span.border-worksheet-selection").length;
+  const viewport = table.parentElement;
+  const outlines = viewport.querySelectorAll("span.border-worksheet-selection").length;
+  const fills = viewport.querySelectorAll("span.bg-range-fill").length;
+  const selected = table.querySelectorAll('[aria-pressed="true"]').length;
+  if (selected !== 1300 || outlines !== 1 || fills !== 2) {
+    throw Error(`Unexpected Ctrl+A result: ${selected} selected, ${outlines} outlines, ${fills} fills`);
+  }
   console.table(results);
-  return { results, outlines };
+  const report = { results, outlines, fills, selected, viewport: [innerWidth, innerHeight], devicePixelRatio };
+  console.log(JSON.stringify(report));
+  return report;
 })();

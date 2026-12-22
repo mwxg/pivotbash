@@ -3,7 +3,7 @@ import type { worksheetReferences } from "../editing/reference-highlighting";
 import { cellBounds, type CellBounds } from "../ranges";
 import type { CellPosition } from "../cell";
 import { subtractRange } from "./selection";
-import { measureRange } from "./geometry";
+import { measureLayers } from "./geometry";
 
 type Props = {
   table: RefObject<HTMLTableElement | null>;
@@ -66,7 +66,7 @@ export function WorksheetOverlays({ table, bounds, activeCell, clipboard, refere
     if (!grid || !elements) return;
 
     // Read every range before writing styles to avoid repeated layout passes.
-    const boxes = layers.map(layer => measureRange(grid, layer.bounds));
+    const boxes = measureLayers(grid, layers);
     boxes.forEach((box, index) => {
       const element = elements[index] as HTMLSpanElement;
       element.hidden = !box;

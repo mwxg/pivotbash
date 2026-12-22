@@ -1,8 +1,7 @@
 import type { CellBounds } from "../ranges";
 
 // Return disjoint, nonempty strips of the inclusive range outside the cutout.
-export function subtractRange(range: CellBounds, cutout?: CellBounds): CellBounds[] {
-  if (!cutout) return [range];
+export function subtractRange(range: CellBounds, cutout: CellBounds): CellBounds[] {
   const firstRow = Math.max(range.firstRow, cutout.firstRow);
   const lastRow = Math.min(range.lastRow, cutout.lastRow);
   const firstColumn = Math.max(range.firstColumn, cutout.firstColumn);
