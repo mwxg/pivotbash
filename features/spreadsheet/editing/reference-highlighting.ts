@@ -1,3 +1,4 @@
+import { subtractRange } from "../rendering/selection.ts";
 import { parseReference } from "../formulas/references.ts";
 import { cellBounds, type CellBounds } from "../ranges.ts";
 import type { CellEdit, TextSelection } from "./types";
@@ -28,20 +29,32 @@ export function referenceOutlines(draft: string, point?: TextSelection): Referen
   return [...outlines.values()];
 }
 
-export function worksheetReferences(edit: CellEdit | null, rowCount: number) {
-  const rows = new Map<number, ReferenceOutline[]>();
-  if (!edit) return rows;
+export function worksheetReferences(edit: CellEdit | null, rowCount: number, columnCount: number) {
+  if (!edit) return [];
   const point = edit.mode === "point" ? edit.point.referenceSpan : undefined;
-  for (const outline of referenceOutlines(edit.draft, point)) {
-    const { firstRow, lastRow } = outline.bounds;
-    for (let row = firstRow; row <= lastRow && row < rowCount; row++) {
-      const current = rows.get(row);
-      if (!current) rows.set(row, [outline]);
-      else if (outline.active) current.unshift(outline);
-      else current.push(outline);
+  const outlines = referenceOutlines(edit.draft, point);
+  // Assign colors in formula order before giving the pointed range tint priority.
+  outlines.sort((a, b) => Number(b.active) - Number(a.active));
+  const covered: CellBounds[] = [];
+  return outlines.flatMap(({ bounds, active, color }) => {
+    if (bounds.firstRow >= rowCount || bounds.firstColumn >= columnCount) return [];
+    const visible = {
+      ...bounds,
+      lastRow: Math.min(bounds.lastRow, rowCount - 1),
+      lastColumn: Math.min(bounds.lastColumn, columnCount - 1),
+    };
+    let fills = [visible];
+    for (const higher of covered) {
+      fills = fills.flatMap(part => subtractRange(part, higher));
+      if (!fills.length) break;
     }
-  }
-  return rows;
+    covered.push(visible);
+    return [{
+      bounds: visible, active, color, fills,
+      showBottom: visible.lastRow === bounds.lastRow,
+      showRight: visible.lastColumn === bounds.lastColumn,
+    }];
+  });
 }
 
 // Scan whole words so a malformed token can't hide references elsewhere in the draft.

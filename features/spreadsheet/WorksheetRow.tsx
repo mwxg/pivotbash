@@ -1,6 +1,5 @@
 import { memo, type ChangeEvent } from "react";
 import type { CellBounds } from "./ranges";
-import type { ReferenceOutline } from "./editing/reference-highlighting";
 import { cellAddress, displayCellValue, resolveAlignment, type Cell, type CellPosition } from "./workbook";
 
 type WorksheetRowProps = {
@@ -8,7 +7,6 @@ type WorksheetRowProps = {
   row: Cell[];
   rowIndex: number;
   activeColumn?: number;
-  references?: ReferenceOutline[];
   editColumn?: number;
   draft?: string;
   focusEditor: (input: HTMLInputElement | null) => void;
@@ -32,28 +30,6 @@ export function getCellButton(target: EventTarget): { button: HTMLButtonElement;
   if (row === undefined || column === undefined) return null;
 
   return { button: target, position: { rowIndex: Number(row), columnIndex: Number(column) } };
-}
-
-function containsColumn(column: number, first?: number, last?: number): boolean {
-  return first !== undefined && last !== undefined && column >= first && column <= last;
-}
-
-function outlineEdges(
-  column: number,
-  first: number | undefined,
-  last: number | undefined,
-  top: boolean,
-  bottom: boolean,
-  width: 1 | 2 | 3,
-) {
-  if (!containsColumn(column, first, last)) return "";
-
-  return [
-    top && ["border-t", "border-t-2", "border-t-3"][width - 1],
-    bottom && ["border-b", "border-b-2", "border-b-3"][width - 1],
-    column === first && ["border-l", "border-l-2", "border-l-3"][width - 1],
-    column === last && ["border-r", "border-r-2", "border-r-3"][width - 1],
-  ].filter(Boolean).join(" ");
 }
 
 export const WorksheetRow = memo(function WorksheetRow({
@@ -95,7 +71,6 @@ const RowCells = memo(function RowCells({
   row,
   rowIndex,
   activeColumn,
-  references,
   editColumn,
   draft,
   focusEditor,
@@ -110,10 +85,8 @@ const RowCells = memo(function RowCells({
         const isActive = columnIndex === activeColumn;
         const highlighted = highlights === "all" || highlights?.some(range =>
           rowIndex >= range.firstRow && rowIndex <= range.lastRow &&
-          containsColumn(columnIndex, range.firstColumn, range.lastColumn)
+          columnIndex >= range.firstColumn && columnIndex <= range.lastColumn
         );
-        // Apply one tint even when ranges overlap. The active reference comes first.
-        const tint = references?.find(({ bounds }) => containsColumn(columnIndex, bounds.firstColumn, bounds.lastColumn));
         const address = cellAddress(rowIndex, columnIndex);
         const displayValue = displayCellValue(cell);
         const alignedCellClass = `${cellClass} ${alignmentClasses[resolveAlignment(cell)]}`;
@@ -125,30 +98,6 @@ const RowCells = memo(function RowCells({
             className={`relative border border-gridline p-0 ${highlighted ? "bg-validation-fill" : ""}`}
           >
             <div className="relative">
-              {tint && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    backgroundColor: tint.color,
-                    opacity: tint.active ? "var(--formula-reference-active-opacity)" : "var(--formula-reference-opacity)",
-                  }}
-                />
-              )}
-              {tint && references?.map(({ bounds, color, active }) => {
-                const { firstColumn, lastColumn, firstRow, lastRow } = bounds;
-                const edges = outlineEdges(columnIndex, firstColumn, lastColumn,
-                  rowIndex === firstRow, rowIndex === lastRow, active ? 3 : 2);
-                if (!edges) return null;
-                return (
-                  <span
-                    key={`${firstRow}:${lastRow}:${firstColumn}:${lastColumn}`}
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute -inset-px ${active ? "z-6" : "z-5"} ${edges}`}
-                    style={{ borderColor: color }}
-                  />
-                );
-              })}
               <span aria-hidden="true" className="invisible block h-[24px] min-w-[72px] px-px whitespace-pre">
                 {isEditing ? (
                   <span className="grid">

@@ -274,7 +274,10 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
     }
   }
 
-  const references = useMemo(() => worksheetReferences(edit, sheet.cells.length), [edit, sheet.cells.length]);
+  const references = useMemo(
+    () => worksheetReferences(edit, sheet.cells.length, columns.length),
+    [edit, sheet.cells.length, columns.length],
+  );
   const wholeRows = firstColumn === 0 && lastColumn === columns.length - 1;
   const buttons = useSelectionButtons(table, state.selectionBounds, activeCell, focusSelectedCell);
 
@@ -324,7 +327,6 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
                   rowIndex={rowIndex}
                   activeColumn={activeCell.rowIndex === rowIndex ? activeCell.columnIndex : undefined}
                   selection={!inSelection ? "none" : wholeRows ? "whole" : "partial"}
-                  references={references.get(rowIndex)}
                   editColumn={rowEdit?.columnIndex}
                   draft={rowEdit?.draft}
                   focusEditor={focusEditor}
@@ -341,6 +343,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
           bounds={state.selectionBounds}
           activeCell={activeCell}
           clipboard={clipboardRange?.bounds}
+          references={references}
         />
       </div>
     </>

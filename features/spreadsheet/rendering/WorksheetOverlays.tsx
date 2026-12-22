@@ -1,4 +1,5 @@
-import { useEffectEvent, useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react";
+import type { worksheetReferences } from "../editing/reference-highlighting";
 import { cellBounds, type CellBounds } from "../ranges";
 import type { CellPosition } from "../cell";
 import { subtractRange } from "./selection";
@@ -9,15 +10,17 @@ type Props = {
   bounds: CellBounds;
   activeCell: CellPosition;
   clipboard?: CellBounds;
+  references: ReturnType<typeof worksheetReferences>;
 };
 
 type Layer = {
   bounds: CellBounds;
   inset: number;
   className: string;
+  style?: CSSProperties;
 };
 
-export function WorksheetOverlays({ table, bounds, activeCell, clipboard }: Props) {
+export function WorksheetOverlays({ table, bounds, activeCell, clipboard, references }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const layers: Layer[] = subtractRange(bounds, cellBounds(activeCell, activeCell)).map(strip => ({
     bounds: strip,
@@ -30,6 +33,30 @@ export function WorksheetOverlays({ table, bounds, activeCell, clipboard }: Prop
       bounds: clipboard,
       inset: 1,
       className: "z-20 border border-dashed border-worksheet-selection",
+    });
+  }
+  for (const reference of references) {
+    const { active, color, fills, showBottom, showRight } = reference;
+    for (const fill of fills) {
+      layers.push({
+        bounds: fill,
+        inset: 0,
+        className: "z-2",
+        style: {
+          backgroundColor: color,
+          opacity: active ? "var(--formula-reference-active-opacity)" : "var(--formula-reference-opacity)",
+        },
+      });
+    }
+    layers.push({
+      bounds: reference.bounds,
+      inset: -1,
+      className: active ? "z-6 border-3" : "z-5 border-2",
+      style: {
+        borderColor: color,
+        borderBottomWidth: showBottom ? undefined : 0,
+        borderRightWidth: showRight ? undefined : 0,
+      },
     });
   }
 
@@ -69,7 +96,7 @@ export function WorksheetOverlays({ table, bounds, activeCell, clipboard }: Prop
   return (
     <div ref={container} aria-hidden="true" className="pointer-events-none contents">
       {layers.map((layer, index) => (
-        <span key={index} hidden className={`absolute ${layer.className}`} />
+        <span key={index} hidden className={`absolute ${layer.className}`} style={layer.style} />
       ))}
     </div>
   );

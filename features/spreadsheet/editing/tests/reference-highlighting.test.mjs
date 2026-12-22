@@ -8,15 +8,15 @@ test("F4 preserves worksheet colors and F2 removes only the active emphasis", ()
   const end = edit.draft.length;
   const pointed = pointReference(edit, { start: end, end },
     { rowIndex: 0, columnIndex: 1 }, { rowIndex: 2, columnIndex: 1 });
-  const original = worksheetReferences(pointed, 5);
-  assert.deepEqual(original.get(0).map(item => item.active), [true, false]);
+  const original = worksheetReferences(pointed, 5, 5);
+  assert.deepEqual(original.map(item => item.active), [true, false]);
   let current = pointed;
   for (let i = 0; i < 4; i++) {
     current = lockPointReference(current);
-    assert.deepEqual(worksheetReferences(current, 5), original);
+    assert.deepEqual(worksheetReferences(current, 5, 5), original);
   }
   const text = resumeEditing(current, current.draft, "edit");
-  const outlines = worksheetReferences(text, 5).get(0);
+  const outlines = worksheetReferences(text, 5, 5);
   assert.deepEqual(outlines.map(item => item.active), [false, false]);
   assert.deepEqual(outlines.map(item => item.color), ["var(--formula-reference-1)", "var(--formula-reference-2)"]);
 });
@@ -43,23 +43,40 @@ test("palette wraps after eight distinct bounds in source order", () => {
 
 const addresses = draft => referenceSpans(draft).map(({ start, end }) => draft.slice(start, end));
 
-test("only editing rows receive outlines and extreme ranges stop at the worksheet edge", () => {
-  assert.equal(worksheetReferences(null, 4).size, 0);
+test("clip extreme references without adding borders at the worksheet edge", () => {
+  assert.deepEqual(worksheetReferences(null, 4, 3), []);
   for (const mode of ["enter", "edit"]) {
-    const rows = worksheetReferences({ mode, draft: "=SUM(A2:A99999999)+B2" }, 4);
-    assert.deepEqual([...rows.keys()], [1, 2, 3]);
-    assert.equal(rows.get(1).length, 2);
-    assert.equal(rows.get(2).length, 1);
-    assert.equal(rows.get(1)[0].active, false);
+    const edit = { mode, draft: "=SUM(A2:A99999999)+B2+Z1+A5+B3:Z4" };
+    const refs = worksheetReferences(edit, 4, 3);
+    assert.equal(refs.length, 3);
+    assert.deepEqual(refs[0].bounds, { firstRow: 1, lastRow: 3, firstColumn: 0, lastColumn: 0 });
+    assert.deepEqual(refs.map(ref => [ref.showBottom, ref.showRight]), [
+      [false, true], [true, true], [true, false],
+    ]);
+    assert.equal(refs[2].bounds.lastColumn, 2);
+    assert.equal(refs[0].active, false);
   }
 });
 
-test("the active range has tint priority without hiding earlier outlines", () => {
+test("the active range owns overlapping tints without hiding earlier outlines", () => {
   const draft = "=SUM(A1:C3,B2:D4";
   const point = { referenceSpan: { start: draft.indexOf("B2"), end: draft.length } };
-  const rows = worksheetReferences({ mode: "point", draft, point }, 5);
-  assert.deepEqual(rows.get(1).map(item => item.active), [true, false]);
-  assert.equal(rows.get(0)[0].color, rows.get(1)[1].color);
+  const refs = worksheetReferences({ mode: "point", draft, point }, 5, 5);
+  assert.deepEqual(refs.map(item => item.active), [true, false]);
+  assert.equal(refs[0].color, "var(--formula-reference-2)");
+  assert.deepEqual(refs[0].fills, [refs[0].bounds]);
+  assert.deepEqual(refs[1].fills, [
+    { firstRow: 0, lastRow: 0, firstColumn: 0, lastColumn: 2 },
+    { firstRow: 1, lastRow: 2, firstColumn: 0, lastColumn: 0 },
+  ]);
+});
+
+test("earlier ranges can jointly cover a later tint while preserving its outline", () => {
+  const edit = { mode: "edit", draft: "=SUM(A1:B4,C1:D4,B2:C3)" };
+  const refs = worksheetReferences(edit, 4, 4);
+  assert.equal(refs.length, 3);
+  assert.deepEqual(refs[2].fills, []);
+  assert.deepEqual(refs[2].bounds, { firstRow: 1, lastRow: 2, firstColumn: 1, lastColumn: 2 });
 });
 
 test("extract exact spans and normalize reversed ranges with locks and whitespace", () => {

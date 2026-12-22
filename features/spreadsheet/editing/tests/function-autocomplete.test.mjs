@@ -12,15 +12,15 @@ const names = draft => query(draft)?.matches.map(item => item.name);
 
 test("nested completion preserves earlier highlights and supports pointing, F4 and calculation", () => {
   const edit = { mode: "enter", draft: "=SUM(A1:A2,ma", rowIndex: 0, columnIndex: 2 };
-  const original = worksheetReferences(edit, 2);
+  const original = worksheetReferences(edit, 2, 3);
   const next = insertFunction(edit.draft, query(edit.draft), 0);
   const accepted = resumeEditing(edit, next.draft);
-  assert.deepEqual(worksheetReferences(accepted, 2), original);
+  assert.deepEqual(worksheetReferences(accepted, 2, 3), original);
   const start = { rowIndex: 0, columnIndex: 1 };
   const end = { rowIndex: 1, columnIndex: 1 };
   const pointed = pointReference(accepted, next.selection, start, end);
   const locked = lockPointReference(pointed);
-  assert.deepEqual(worksheetReferences(locked, 2), worksheetReferences(pointed, 2));
+  assert.deepEqual(worksheetReferences(locked, 2, 3), worksheetReferences(pointed, 2, 3));
   const formula = locked.draft + "))";
   assert.equal(formula, "=SUM(A1:A2,MAX($B$1:$B$2))");
   const book = bookFromInputs(["2", "3", formula], ["4", "5", ""]);
