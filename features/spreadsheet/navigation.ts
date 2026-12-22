@@ -1,7 +1,50 @@
 import type { Cell, CellPosition, Sheet } from "./workbook";
+import type { CellBounds } from "./ranges";
 
 function occupied(cell: Cell) {
   return cell.formula !== null || cell.value !== null;
+}
+
+export function currentRegion({ cells }: Sheet, origin: CellPosition): CellBounds | null {
+  const { rowIndex, columnIndex } = origin;
+  if (!cells[rowIndex]?.[columnIndex]) return null;
+  let firstRow = rowIndex, lastRow = rowIndex;
+  let firstColumn = columnIndex, lastColumn = columnIndex;
+
+  function hasRowData(row: number, left: number, right: number) {
+    for (let column = left; column <= right; column++) {
+      if (occupied(cells[row][column])) return true;
+    }
+    return false;
+  }
+
+  function hasColumnData(column: number) {
+    for (let row = firstRow; row <= lastRow; row++) {
+      if (occupied(cells[row][column])) return true;
+    }
+    return false;
+  }
+
+  // Include touching corners. A wider rectangle can expose data beyond
+  // a previously empty edge, so revisit all four sides until stable.
+  const width = cells[rowIndex].length;
+  while (true) {
+    const left = Math.max(0, firstColumn - 1);
+    const right = Math.min(width - 1, lastColumn + 1);
+    const up = firstRow > 0 && hasRowData(firstRow - 1, left, right);
+    const down = lastRow + 1 < cells.length && hasRowData(lastRow + 1, left, right);
+    if (up) firstRow--;
+    if (down) lastRow++;
+    const expandLeft = left < firstColumn && hasColumnData(left);
+    const expandRight = right > lastColumn && hasColumnData(right);
+    if (expandLeft) firstColumn--;
+    if (expandRight) lastColumn++;
+    if (!up && !down && !expandLeft && !expandRight) break;
+  }
+
+  // A blank origin can be a hole inside a table, but never a separator.
+  if (!hasRowData(rowIndex, firstColumn, lastColumn) || !hasColumnData(columnIndex)) return null;
+  return { firstRow, lastRow, firstColumn, lastColumn };
 }
 
 export function worksheetBoundary(sheet: Sheet, origin: CellPosition, key: string, ctrl: boolean): CellPosition | null {
