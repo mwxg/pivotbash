@@ -46,12 +46,12 @@ export default function Docs() {
         <ReferenceGroup
           title="Comparison operators"
           entries={[
-            ['=A1="Paid"', "Equal to. The first = starts the formula. The second compares the values. Text comparisons ignore capitalization."],
-            ['=A1<>""', "Not equal to. Returns FALSE for a blank cell or empty text."],
-            ["=A1<B1", "Less than."],
-            ["=A1>B1", "Greater than."],
-            ["=A1+5<=100", "Less than or equal to. PivotBash adds 5 before comparing the result with 100."],
-            ["=SUM(A1:A5)>=70", "Greater than or equal to. Returns TRUE when the total is at least 70."],
+            ["=", 'Equal to. In =A1="Paid", the first = starts the formula and the second compares the values. Text comparisons ignore capitalization.'],
+            ["<>", 'Not equal to. =A1<>"" returns FALSE for a blank cell or empty text.'],
+            ["<", "Less than. =A1<B1 returns TRUE when A1 is smaller than B1."],
+            [">", "Greater than. =A1>B1 returns TRUE when A1 is larger than B1."],
+            ["<=", "Less than or equal to. =A1+5<=100 adds 5 before comparing the result with 100."],
+            [">=", "Greater than or equal to. =SUM(A1:A5)>=70 returns TRUE when the total is at least 70."],
           ]}
         />
         <p className="mt-3">
