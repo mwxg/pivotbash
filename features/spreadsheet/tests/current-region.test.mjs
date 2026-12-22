@@ -1,11 +1,36 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { currentRegion } from "../navigation.ts";
+import { currentRegion, selectAllTarget } from "../navigation.ts";
 import { cellBounds } from "../ranges.ts";
 import { bookFromInputs } from "./helpers.mjs";
 
 const cell = (rowIndex, columnIndex) => ({ rowIndex, columnIndex });
 const sheet = (...rows) => bookFromInputs(...rows).sheets[0];
+
+test("Ctrl+A selects the region, then the worksheet, and stays there", () => {
+  const grid = sheet(["1", "2", ""], ["3", "4", ""], ["", "", ""]);
+  const active = cell(1, 1);
+  const region = selectAllTarget(grid, active, cellBounds(active, active));
+  assert.deepEqual(region, cellBounds(cell(0, 0), active));
+  assert.equal(selectAllTarget(grid, active, region), "sheet");
+  assert.equal(selectAllTarget(grid, active, cellBounds(cell(0, 0), cell(2, 2))), "sheet");
+});
+
+test("Ctrl+A uses coverage even for reversed, partial and oversized manual selections", () => {
+  const grid = sheet(["", "1", "2", ""], ["", "3", "4", ""]);
+  const active = cell(0, 1);
+  const region = cellBounds(active, cell(1, 2));
+  assert.equal(selectAllTarget(grid, active, cellBounds(cell(1, 2), active)), "sheet");
+  assert.equal(selectAllTarget(grid, active, cellBounds(cell(1, 3), active)), "sheet");
+  assert.deepEqual(selectAllTarget(grid, active, cellBounds(cell(0, 0), cell(0, 3))), region);
+});
+
+test("Ctrl+A selects the worksheet on isolated blanks and already selected singletons", () => {
+  const grid = sheet(["1", "", ""]);
+  for (const active of [cell(0, 0), cell(0, 2)]) {
+    assert.equal(selectAllTarget(grid, active, cellBounds(active, active)), "sheet");
+  }
+});
 
 test("blank rows and columns separate regions even with unrelated data elsewhere", () => {
   const grid = sheet(

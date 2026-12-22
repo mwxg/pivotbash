@@ -47,6 +47,14 @@ export function currentRegion({ cells }: Sheet, origin: CellPosition): CellBound
   return { firstRow, lastRow, firstColumn, lastColumn };
 }
 
+export function selectAllTarget(sheet: Sheet, active: CellPosition, selection: CellBounds) {
+  const region = currentRegion(sheet, active);
+  if (!region) return "sheet";
+  const covered = selection.firstRow <= region.firstRow && selection.lastRow >= region.lastRow &&
+    selection.firstColumn <= region.firstColumn && selection.lastColumn >= region.lastColumn;
+  return covered ? "sheet" : region;
+}
+
 export function worksheetBoundary(sheet: Sheet, origin: CellPosition, key: string, ctrl: boolean): CellPosition | null {
   if (key === "Home") return { rowIndex: ctrl ? 0 : origin.rowIndex, columnIndex: 0 };
   if (key !== "End" || !ctrl) return null;

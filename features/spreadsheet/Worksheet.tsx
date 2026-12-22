@@ -8,7 +8,7 @@ import { editorArrow } from "./editing/keyboard-point";
 import { worksheetReferences } from "./editing/reference-highlighting";
 import { revealReference } from "./editing/reveal-reference";
 import { parseRange } from "./ranges";
-import { dataBoundary, pageTarget, worksheetBoundary } from "./navigation";
+import { dataBoundary, pageTarget, selectAllTarget, worksheetBoundary } from "./navigation";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
 import { useSelectionButtons } from "./rendering/useSelectionButtons";
 import { WorksheetOverlays } from "./rendering/WorksheetOverlays";
@@ -224,7 +224,14 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
         navigate(dataBoundary(sheet, origin, arrow), event.shiftKey);
       } else if (!event.shiftKey && event.key.toLowerCase() === "a") {
         event.preventDefault();
-        actions.selectAll();
+        if (event.repeat || edit) return;
+        const target = selectAllTarget(sheet, activeCell, state.selectionBounds);
+        if (target === "sheet") actions.selectAll();
+        else actions.selectArea(
+          { rowIndex: target.firstRow, columnIndex: target.firstColumn },
+          { rowIndex: target.lastRow, columnIndex: target.lastColumn },
+          activeCell,
+        );
       } else if (event.ctrlKey && !event.metaKey && !event.shiftKey && event.key === " ") {
         event.preventDefault();
         actions.selectColumn();
