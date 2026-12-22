@@ -1,12 +1,58 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dataBoundary, pageTarget, worksheetBoundary } from "../navigation.ts";
+import { dataBoundary, pageTarget, selectionExtent, worksheetBoundary } from "../navigation.ts";
 import { cellBounds } from "../ranges.ts";
 import { createSheet } from "../workbook.ts";
 import { bookFromInputs } from "./helpers.mjs";
 
 const cell = (rowIndex, columnIndex) => ({ rowIndex, columnIndex });
 const down = cell(1, 0), up = cell(-1, 0), right = cell(0, 1), left = cell(0, -1);
+
+test("a full sheet contracts to D3 without losing focus and can expand again", () => {
+  const anchor = cell(0, 0), active = cell(2, 3);
+  let extent = cell(49, 25);
+  function shift(direction) {
+    extent = selectionExtent(anchor, active,
+      cell(extent.rowIndex + direction.rowIndex, extent.columnIndex + direction.columnIndex));
+  }
+  for (let i = 0; i < 26; i++) shift(left);
+  assert.deepEqual(extent, cell(49, 3));
+  for (let i = 0; i < 50; i++) shift(up);
+  assert.deepEqual(extent, active);
+  shift(right);
+  shift(down);
+  assert.deepEqual(extent, cell(3, 4));
+});
+
+test("reversed selections stop at the active cell from above and from the left", () => {
+  const anchor = cell(8, 7), active = cell(4, 3);
+  assert.deepEqual(selectionExtent(anchor, active, cell(9, 1)), cell(4, 1));
+  assert.deepEqual(selectionExtent(anchor, active, cell(1, 9)), cell(1, 3));
+  assert.deepEqual(selectionExtent(anchor, active, cell(9, 9)), active);
+});
+
+test("whole row and column selections can reverse on the axis shared with the anchor", () => {
+  const active = cell(4, 3);
+  assert.deepEqual(selectionExtent(cell(4, 0), active, cell(2, 1)), cell(2, 3));
+  assert.deepEqual(selectionExtent(cell(0, 3), active, cell(1, 2)), cell(4, 2));
+});
+
+test("data, worksheet and page jumps stop at the active row or column", () => {
+  const sheet = createSheet(20, 10);
+  const anchor = cell(1, 1), active = cell(4, 3), end = cell(9, 8);
+  const extend = target => selectionExtent(anchor, active, target);
+  assert.deepEqual(extend(dataBoundary(sheet, end, left)), cell(9, 3));
+  assert.deepEqual(extend(worksheetBoundary(sheet, end, "Home", false)), cell(9, 3));
+  assert.deepEqual(extend(worksheetBoundary(sheet, end, "Home", true)), active);
+  assert.deepEqual(extend(worksheetBoundary(sheet, end, "End", true)), active);
+  const table = {
+    parentElement: { clientHeight: 275 },
+    tHead: { getBoundingClientRect: () => ({ height: 25 }) },
+    tBodies: [{ rows: Array(20).fill({ getBoundingClientRect: () => ({ height: 25 }) }) }],
+  };
+  assert.deepEqual(extend(pageTarget(table, end, "PageUp").target), cell(4, 8));
+  assert.deepEqual(selectionExtent(end, active, pageTarget(table, anchor, "PageDown").target), cell(4, 1));
+});
 
 test("Page Down and Page Up use visible rows excluding headers and preserve the column", () => {
   const row = { getBoundingClientRect: () => ({ height: 25 }) };
@@ -69,7 +115,7 @@ test("Ctrl+Shift+Arrow moves the extent across the anchor and into another colum
   const anchor = cell(1, 0);
   let extent = anchor;
   for (const [direction, row, column] of [[down, 2, 0], [down, 4, 0], [up, 2, 0], [up, 0, 0], [right, 0, 1]]) {
-    extent = dataBoundary(sheet, extent, direction);
+    extent = selectionExtent(anchor, anchor, dataBoundary(sheet, extent, direction));
     assert.deepEqual(extent, cell(row, column));
   }
   assert.deepEqual(cellBounds(anchor, extent), { firstRow: 0, lastRow: 1, firstColumn: 0, lastColumn: 1 });

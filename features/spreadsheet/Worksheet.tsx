@@ -160,10 +160,18 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
     if (!moveSelection(rowIndex, columnIndex, direction)) finishEdit(true, true);
   }
 
-  function navigate(target: CellPosition, extend = false) {
-    if (table.current) revealReference(table.current, target);
-    if (extend) actions.selectArea(selection.kind === "range" ? selection.anchor : activeCell, target, activeCell);
-    else actions.moveTo(target);
+  function navigate(target: CellPosition, extend: boolean, pageScroll = 0) {
+    const destination = extend ? extendSelection(target) : target;
+    if (!destination) return;
+    const grid = table.current;
+    if (grid) {
+      // A shortened page jump only needs to reveal the constrained destination.
+      if (pageScroll && grid.parentElement && destination.rowIndex === target.rowIndex) {
+        grid.parentElement.scrollTop += pageScroll;
+      }
+      revealReference(grid, destination);
+    }
+    if (!extend) actions.moveTo(destination);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -209,10 +217,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
       const grid = table.current;
       if (!grid?.parentElement) return;
       const page = pageTarget(grid, origin, event.key);
-      if (page) {
-        grid.parentElement.scrollTop += page.scrollBy;
-        navigate(page.target, event.shiftKey);
-      }
+      if (page) navigate(page.target, event.shiftKey, page.scrollBy);
       return;
     }
 
@@ -272,8 +277,12 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
       : arrowDirections.get(event.key);
     if (direction) {
       event.preventDefault();
-      if (event.shiftKey && event.key !== "Enter") extendSelection(direction);
-      else moveSelection(rowIndex, columnIndex, direction);
+      if (event.shiftKey && event.key !== "Enter") {
+        extendSelection({
+          rowIndex: selectionEnd.rowIndex + direction.rowIndex,
+          columnIndex: selectionEnd.columnIndex + direction.columnIndex,
+        });
+      } else moveSelection(rowIndex, columnIndex, direction);
       return;
     }
 

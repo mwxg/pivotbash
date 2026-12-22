@@ -7,6 +7,7 @@ import { lockDraftReference } from "./editing/reference-locking";
 import type { CellEdit, TextSelection } from "./editing/types";
 import { createClipboardPayload, preparePasteBlock, type CellClipboard } from "./clipboard";
 import type { FillDirection } from "./fill";
+import { selectionExtent } from "./navigation";
 import { cellBounds, type CellBounds } from "./ranges";
 import { canPasteCells, displayCellValue, editCell, type Cell, type CellPosition, type Sheet } from "./workbook";
 
@@ -198,14 +199,13 @@ export function useWorksheet({
     return moveTo({ rowIndex: rowIndex + direction.rowIndex, columnIndex: columnIndex + direction.columnIndex });
   }
 
-  function extendSelection(direction: CellPosition) {
-    const rowIndex = selectionEnd.rowIndex + direction.rowIndex;
-    const columnIndex = selectionEnd.columnIndex + direction.columnIndex;
-    if (!sheet.cells[rowIndex]?.[columnIndex]) return;
-
+  function extendSelection(target: CellPosition) {
+    const extent = selectionExtent(selectionStart, activeCell, target);
+    if (!sheet.cells[extent.rowIndex]?.[extent.columnIndex] ||
+        (extent.rowIndex === selectionEnd.rowIndex && extent.columnIndex === selectionEnd.columnIndex)) return null;
     if (edit) finishEdit(true, true);
-
-    selectArea(selectionStart, { rowIndex, columnIndex }, activeCell);
+    selectArea(selectionStart, extent, activeCell);
+    return extent;
   }
 
   function getSelectedCells() {

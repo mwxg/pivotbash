@@ -5,6 +5,21 @@ function occupied(cell: Cell) {
   return cell.formula !== null || cell.value !== null;
 }
 
+export function selectionExtent(anchor: CellPosition, active: CellPosition, target: CellPosition): CellPosition {
+  // Only constrain axes where the active cell is offset from the anchor.
+  // On a shared axis the selection can freely reverse through the anchor.
+  function limit(start: number, focus: number, end: number) {
+    if (start < focus) return Math.max(focus, end);
+    if (start > focus) return Math.min(focus, end);
+    return end;
+  }
+
+  return {
+    rowIndex: limit(anchor.rowIndex, active.rowIndex, target.rowIndex),
+    columnIndex: limit(anchor.columnIndex, active.columnIndex, target.columnIndex),
+  };
+}
+
 export function currentRegion({ cells }: Sheet, origin: CellPosition): CellBounds | null {
   const { rowIndex, columnIndex } = origin;
   if (!cells[rowIndex]?.[columnIndex]) return null;
