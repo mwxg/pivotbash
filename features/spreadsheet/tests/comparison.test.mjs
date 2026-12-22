@@ -8,6 +8,22 @@ import { lockDraftReference } from "../editing/reference-locking.ts";
 import { referenceSpans } from "../editing/reference-highlighting.ts";
 import { functionQuery } from "../editing/function-autocomplete.ts";
 
+test("comparisons distinguish blank cells, empty text, numeric text and zero after edits", () => {
+  const book = bookFromInputs(["", '=A1=""', "=A1=0", "=A1=FALSE", '=A1="0"']);
+  const results = book => book.sheets[0].cells[0].slice(1).map(c => c.value);
+  assert.deepEqual(results(book), [true, true, true, false]);
+  assert.deepEqual(results(updateCell(book, 0, 0, 0, '=""')), [true, false, false, false]);
+  assert.deepEqual(results(updateCell(book, 0, 0, 0, "0")), [false, false, false, true]);
+  assert.deepEqual(results(updateCell(book, 0, 0, 0, 0)), [false, true, false, false]);
+});
+
+test("comparison cycles and their dependents recover when the cycle is broken", () => {
+  const book = bookFromInputs(["=B1=TRUE", "=A1<>FALSE", "=A1=B1"]);
+  assert.deepEqual(book.sheets[0].cells[0].map(displayCellValue), ["#CIRC!", "#CIRC!", "#CIRC!"]);
+  const result = updateCell(book, 0, 0, 1, "=1<2");
+  assert.deepEqual(result.sheets[0].cells[0].map(c => c.value), [true, true, true]);
+});
+
 test("comparison results recalculate through function ranges and dependent expressions", () => {
   const book = bookFromInputs(["2", "=SUM(A1:A2)>=5", "=B1*10"], ["3", "=B1=FALSE", ""]);
   const [b1, c1] = book.sheets[0].cells[0].slice(1);

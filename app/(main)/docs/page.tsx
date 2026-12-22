@@ -44,6 +44,27 @@ export default function Docs() {
           ]}
         />
         <ReferenceGroup
+          title="Comparison operators"
+          entries={[
+            ['=A1="Paid"', "Equal to. The first = starts the formula. The second compares the values. Text comparisons ignore capitalization."],
+            ['=A1<>""', "Not equal to. Returns FALSE for a blank cell or empty text."],
+            ["=A1<B1", "Less than."],
+            ["=A1>B1", "Greater than."],
+            ["=A1+5<=100", "Less than or equal to. PivotBash adds 5 before comparing the result with 100."],
+            ["=SUM(A1:A5)>=70", "Greater than or equal to. Returns TRUE when the total is at least 70."],
+          ]}
+        />
+        <p className="mt-3">
+          Use double quotes for text and leave TRUE and FALSE unquoted for logical values.
+          Numbers sort below text, and text sorts below logical values. A blank cell compares
+          as zero, empty text, or FALSE depending on the other value.
+        </p>
+        <p className="mt-3">
+          Comparisons run from left to right. In <code>{"=1<2<3"}</code>, the first comparison
+          returns TRUE. Comparing TRUE with 3 then returns FALSE. Use parentheses to control
+          which expression runs first.
+        </p>
+        <ReferenceGroup
           title="Keyboard controls"
           entries={[
             ["Arrow keys", "In Enter mode, press an arrow after =, an operator, an opening parenthesis, a comma, or a colon to pick a cell next to the one you’re editing."],

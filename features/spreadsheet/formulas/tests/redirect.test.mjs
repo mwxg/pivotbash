@@ -12,6 +12,11 @@ test("all lock combinations follow the moved cell and retain their markers", () 
   assert.equal(move("=A1+$A1+A$1+$A$1", "A1", "D5"), "=D5+$D5+D$5+$D$5");
 });
 
+test("cut redirects both sides of comparisons and leaves quoted addresses untouched", () => {
+  assert.equal(move("=$A1>=B$1", "A1:B1", "C3"), "=$C3>=D$3");
+  assert.equal(move('=A1<>"B1"', "A1:B1", "C3"), '=C3<>"B1"');
+});
+
 test("rectangular moves preserve positions within the block and leave neighboring cells alone", () => {
   assert.equal(move("=B2+C2+B3+C3+A2+D3+B1+C4", "B2:C3", "Z9"),
     "=Z9+AA9+Z10+AA10+A2+D3+B1+C4");
