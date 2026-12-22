@@ -8,6 +8,7 @@ import { editorArrow } from "./editing/keyboard-point";
 import { worksheetReferences } from "./editing/reference-highlighting";
 import { revealReference } from "./editing/reveal-reference";
 import { parseRange } from "./ranges";
+import { dataBoundary, pageTarget, worksheetBoundary } from "./navigation";
 import { WorksheetRow, getCellButton } from "./WorksheetRow";
 import { readClipboardCells, writeClipboardCells } from "./clipboard";
 import { useWorksheetContext } from "./WorksheetContext";
@@ -30,7 +31,8 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
   const autocomplete = useFunctionAutocomplete(controller);
   const handleSelection = useMouseSelection(controller);
   const { state, actions, editorSelection, focusSelectedCell, finishEditOnBlur } = controller;
-  const { sheet, editable, activeCell, edit, clipboardRange, saveEnabled } = state;
+  const { sheet, editable, activeCell, selection, edit, clipboardRange, saveEnabled } = state;
+  const selectionEnd = selection.kind === "range" ? selection.extent : activeCell;
   const { firstRow, lastRow, firstColumn, lastColumn } = state.selectionBounds;
   const { startEdit, finishEdit, moveSelection, extendSelection, updateDraft } = actions;
   const columns = sheet.cells[0] ?? [];
@@ -114,7 +116,8 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
   }
 
   function handleEditorKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (!edit || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!edit || event.metaKey || event.altKey) return;
+    if (event.ctrlKey && !arrowDirections.has(event.key)) return;
     const { rowIndex, columnIndex } = edit;
     if (event.key === "F4" && !event.shiftKey) {
       event.preventDefault();
@@ -138,7 +141,7 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
     else {
       direction = arrowDirections.get(event.key);
       if (!direction) return;
-      const result = editorArrow(sheet, edit, editorSelection.read(), direction, event.shiftKey);
+      const result = editorArrow(sheet, edit, editorSelection.read(), direction, event.shiftKey, event.ctrlKey);
       if (result === "native") return;
       if (result !== "commit") {
         event.preventDefault();
@@ -152,6 +155,12 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
     // Commit in place when the requested move would leave the worksheet.
     event.preventDefault();
     if (!moveSelection(rowIndex, columnIndex, direction)) finishEdit(true, true);
+  }
+
+  function navigate(target: CellPosition, extend = false) {
+    if (table.current) revealReference(table.current, target);
+    if (extend) actions.selectArea(selection.kind === "range" ? selection.anchor : activeCell, target, activeCell);
+    else actions.moveTo(target);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -186,8 +195,32 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
       return;
     }
 
+    const origin = event.shiftKey ? selectionEnd : activeCell;
+    if (!event.ctrlKey && !event.metaKey && (event.key === "PageUp" || event.key === "PageDown")) {
+      event.preventDefault();
+      const grid = table.current;
+      if (!grid?.parentElement) return;
+      const page = pageTarget(grid, origin, event.key);
+      if (page) {
+        grid.parentElement.scrollTop += page.scrollBy;
+        navigate(page.target, event.shiftKey);
+      }
+      return;
+    }
+
+    const boundary = !event.metaKey && worksheetBoundary(sheet, origin, event.key, event.ctrlKey);
+    if (boundary) {
+      event.preventDefault();
+      navigate(boundary, event.shiftKey);
+      return;
+    }
+
     if (event.ctrlKey || event.metaKey) {
-      if (!event.shiftKey && event.key.toLowerCase() === "a") {
+      const arrow = arrowDirections.get(event.key);
+      if (event.ctrlKey && !event.metaKey && arrow) {
+        event.preventDefault();
+        navigate(dataBoundary(sheet, origin, arrow), event.shiftKey);
+      } else if (!event.shiftKey && event.key.toLowerCase() === "a") {
         event.preventDefault();
         actions.selectAll();
       } else if (event.ctrlKey && !event.metaKey && !event.shiftKey && event.key === " ") {

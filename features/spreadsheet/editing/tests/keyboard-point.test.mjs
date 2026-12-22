@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSheet } from "../../workbook.ts";
 import { editorArrow, moveKeyboardReference } from "../keyboard-point.ts";
-import { pointReference, resumeEditing } from "../point.ts";
+import { lockPointReference, pointReference, resumeEditing } from "../point.ts";
+import { bookFromInputs } from "../../tests/helpers.mjs";
 
 const cell = (rowIndex, columnIndex) => ({ rowIndex, columnIndex });
 const up = cell(-1, 0);
@@ -12,6 +13,29 @@ const right = cell(0, 1);
 const sheet = createSheet(5, 4);
 const edit = { ...cell(2, 2), mode: "enter", draft: "=SUM(" };
 const caret = { start: 5, end: 5 };
+
+test("Ctrl+Arrow starts pointing and Ctrl+Shift extends a locked reference to the data boundary", () => {
+  const data = bookFromInputs(["1"], ["2"], ["3"], [""]).sheets[0];
+  const start = { ...edit, ...cell(3, 0) };
+  const first = editorArrow(data, start, caret, up, false, true);
+  assert.deepEqual(first.extent, cell(2, 0));
+  const locked = lockPointReference(pointReference(start, caret, first.anchor));
+  const range = editorArrow(data, locked, null, up, true, true);
+  const expanded = pointReference(locked, null, range.anchor, range.extent);
+  assert.equal(expanded.draft, "=SUM($A$1:$A$3");
+  assert.equal(editorArrow(data, expanded, null, up, true, true), "blocked");
+  const moved = editorArrow(data, expanded, null, down, false, true);
+  assert.equal(pointReference(expanded, null, moved.anchor, moved.extent).draft, "=SUM($A$3");
+});
+
+test("Ctrl+Arrow keeps native word movement in text and completed formulas", () => {
+  for (const current of [{ ...edit, mode: "edit" }, { ...edit, draft: "=A1" }, { ...edit, draft: "text" }]) {
+    const end = current.draft.length;
+    for (const extend of [false, true]) {
+      assert.equal(editorArrow(sheet, current, { start: end, end }, left, extend, true), "native");
+    }
+  }
+});
 
 function arrow(current, direction, shiftKey = false) {
   const end = current.draft.length;

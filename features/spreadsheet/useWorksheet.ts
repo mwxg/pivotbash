@@ -168,15 +168,16 @@ export function useWorksheet({
     setEdit(null);
   }
 
-  function moveSelection(rowIndex: number, columnIndex: number, direction: CellPosition) {
-    const nextRow = rowIndex + direction.rowIndex;
-    const nextColumn = columnIndex + direction.columnIndex;
-    if (!sheet.cells[nextRow]?.[nextColumn]) return false;
-
+  function moveTo({ rowIndex, columnIndex }: CellPosition) {
+    if (!sheet.cells[rowIndex]?.[columnIndex]) return false;
     if (edit) finishEdit(true, true);
-    restoreFocus.current = true;
-    selectCell(nextRow, nextColumn);
+    restoreFocus.current = !!edit || rowIndex !== activeCell.rowIndex || columnIndex !== activeCell.columnIndex;
+    selectCell(rowIndex, columnIndex);
     return true;
+  }
+
+  function moveSelection(rowIndex: number, columnIndex: number, direction: CellPosition) {
+    return moveTo({ rowIndex: rowIndex + direction.rowIndex, columnIndex: columnIndex + direction.columnIndex });
   }
 
   function extendSelection(direction: CellPosition) {
@@ -335,7 +336,7 @@ export function useWorksheet({
     },
     actions: {
       selectCell, selectArea, selectRow, selectColumn, selectAll, moveSelection, extendSelection,
-      startEdit, updateDraft, lockReference, pointAt, finishEdit, clearContents, save,
+      startEdit, updateDraft, lockReference, pointAt, finishEdit, moveTo, clearContents, save,
       autoSum: applyAutoSum,
       fillDown: () => fill("down"),
       fillRight: () => fill("right"),
