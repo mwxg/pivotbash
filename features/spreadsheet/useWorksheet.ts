@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { autoSum } from "./auto-sum";
+import { entryBlock, entryFromInput } from "./entry";
 import { createEditorSelection } from "./editing/editor-selection";
 import { lockPointReference, pointFromEditor, resumeEditing } from "./editing/point";
 import { lockDraftReference } from "./editing/reference-locking";
@@ -147,7 +148,13 @@ export function useWorksheet({
       }
       return;
     }
-    selectCell(rowIndex, columnIndex);
+    // Keep the anchor and extent available for Ctrl+Enter and Escape.
+    if (rowIndex !== activeCell.rowIndex || columnIndex !== activeCell.columnIndex ||
+        rowIndex < firstRow || rowIndex > lastRow || columnIndex < firstColumn || columnIndex > lastColumn) {
+      selectCell(rowIndex, columnIndex);
+    } else {
+      setStatusMessage("");
+    }
     const cell = sheet.cells[rowIndex][columnIndex];
     setEdit({
       rowIndex,
@@ -165,6 +172,17 @@ export function useWorksheet({
       const { rowIndex, columnIndex, draft } = edit;
       onCellChange(rowIndex, columnIndex, editCell(sheet.cells[rowIndex][columnIndex], draft));
     }
+    setEdit(null);
+  }
+
+  function commitEntry() {
+    if (!editable || !edit || !active) return;
+    // An unchanged F2 or formula bar edit retains the original value type.
+    const entry = pendingEdit ? entryFromInput(pendingEdit.draft) : active;
+    const block = entryBlock(sheet, selectionBounds, edit, entry);
+    if (!block) return;
+    restoreFocus.current = true;
+    onWriteCells(firstRow, firstColumn, block);
     setEdit(null);
   }
 
@@ -336,7 +354,7 @@ export function useWorksheet({
     },
     actions: {
       selectCell, selectArea, selectRow, selectColumn, selectAll, moveSelection, extendSelection,
-      startEdit, updateDraft, lockReference, pointAt, finishEdit, moveTo, clearContents, save,
+      startEdit, updateDraft, lockReference, pointAt, finishEdit, commitEntry, moveTo, clearContents, save,
       autoSum: applyAutoSum,
       fillDown: () => fill("down"),
       fillRight: () => fill("right"),

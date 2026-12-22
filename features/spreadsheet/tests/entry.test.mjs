@@ -1,12 +1,33 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { entryBlock, entryFromInput } from "../entry.ts";
+import { entryBlock, entryFromInput, isEntryShortcut } from "../entry.ts";
+import { autocompleteKey } from "../editing/function-autocomplete.ts";
+import { pointReference } from "../editing/point.ts";
 import { cellBounds } from "../ranges.ts";
 import { cellFromInput, pasteCells } from "../workbook.ts";
 import { bookFromInputs } from "./helpers.mjs";
 
 const cell = (rowIndex, columnIndex) => ({ rowIndex, columnIndex });
 const range = (r1, c1, r2, c2) => cellBounds(cell(r1, c1), cell(r2, c2));
+
+test("Ctrl+Enter commits without accepting an autocomplete suggestion or claiming other modifiers", () => {
+  const event = { key: "Enter", ctrlKey: true };
+  assert.ok(isEntryShortcut(event));
+  assert.equal(autocompleteKey(event, 3, 0), null);
+  for (const modifier of ["altKey", "metaKey", "shiftKey"]) {
+    assert.equal(isEntryShortcut({ ...event, [modifier]: true }), false);
+  }
+  assert.equal(isEntryShortcut({ ...event, ctrlKey: false }), false);
+  assert.equal(isEntryShortcut({ ...event, key: "Tab" }), false);
+});
+
+test("point mode translates the draft from the edited cell instead of the pointed cell", () => {
+  const book = bookFromInputs(["3", ""], ["5", ""]);
+  const edit = { ...cell(1, 1), mode: "enter", draft: "=" };
+  const pointed = pointReference(edit, { start: 1, end: 1 }, cell(1, 0), cell(1, 0));
+  const result = enter(book, range(0, 1, 1, 1), pointed, pointed.draft);
+  assert.deepEqual(result.sheets[0].cells.map(row => row[1].value), [3, 5]);
+});
 
 test("relative formulas translate down a column and update outside dependents", () => {
   const book = bookFromInputs(["2", "", "=SUM(B1:B3)"], ["4", "", ""], ["6", "", ""]);

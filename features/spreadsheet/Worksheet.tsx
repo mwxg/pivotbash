@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { FormulaBar } from "./FormulaBar";
+import { isEntryShortcut } from "./entry";
 import { FunctionAutocomplete } from "./FunctionAutocomplete";
 import { useFunctionAutocomplete } from "./useFunctionAutocomplete";
 import { editorArrow } from "./editing/keyboard-point";
@@ -179,6 +180,11 @@ export function Worksheet({ validationRanges, showFormulaBar }: { validationRang
     }
     if (event.nativeEvent.isComposing) return;
     if (edit && event.target instanceof HTMLInputElement) {
+      if (isEntryShortcut(event)) {
+        event.preventDefault();
+        if (!event.repeat) actions.commitEntry();
+        return;
+      }
       if (autocomplete.handleKey(event)) return;
       handleEditorKeyDown(event);
       return;
