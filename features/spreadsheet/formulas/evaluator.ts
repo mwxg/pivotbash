@@ -1,10 +1,11 @@
 import { parseCellInput, type CellPosition, type CellValue } from "../cell.ts";
-import { formulaError, type FormulaError } from "./errors.ts";
+import { formulaError, isFormulaError, type FormulaError } from "./errors.ts";
+import { compare, isComparison } from "./comparison.ts";
 import { resolveArgument } from "./functions/arguments.ts";
 import { spreadsheetFunctions } from "./functions/registry.ts";
 import type { FormulaFunction } from "./functions/types";
 import type { SheetBounds } from "./references";
-import type { BinaryOperator, FormulaNode } from "./types";
+import type { ArithmeticOperator, FormulaNode } from "./types";
 
 type NumericResult = number | FormulaError;
 export type EvaluationContext = {
@@ -29,7 +30,7 @@ function numeric(value: CellValue): NumericResult {
   return typeof parsed === "number" ? parsed : formulaError("#VALUE!");
 }
 
-function calculate(operator: BinaryOperator, left: number, right: number): NumericResult {
+function calculate(operator: ArithmeticOperator, left: number, right: number): NumericResult {
   switch (operator) {
     case "+": return finite(left + right);
     case "-": return finite(left - right);
@@ -39,7 +40,6 @@ function calculate(operator: BinaryOperator, left: number, right: number): Numer
       if (left === 0 && right < 0) return formulaError("#DIV/0!");
       if (left === 0 && right === 0) return formulaError("#NUM!");
       return finite(left ** right);
-    default: return formulaError("#VALUE!");
   }
 }
 
@@ -54,17 +54,22 @@ function evaluateCall(node: Extract<FormulaNode, { type: "function" }>, context:
   return typeof value === "number" ? finite(value) : value;
 }
 
-export function evaluateFormula(expression: FormulaNode, context: EvaluationContext): CellValue {
-  if (expression.type === "literal") return expression.value;
-  if (expression.type === "function") return evaluateCall(expression, context);
-  // Only arithmetic coerces text and booleans. A direct reference preserves their types.
-  if (expression.type === "reference") {
-    const value = context.resolveReference(expression.reference);
-    if (value === undefined) return formulaError("#REF!");
-    if (typeof value === "number") return finite(value);
-    return value ?? 0;
+function evaluateLeaf(node: Exclude<FormulaNode, { type: "binary" | "unary" }>, context: EvaluationContext): CellValue {
+  switch (node.type) {
+    case "literal": return node.value;
+    case "number": return finite(node.value);
+    case "function": return evaluateCall(node, context);
+    case "error": return formulaError(node.code);
+    case "range": return formulaError("#VALUE!");
+    case "reference": {
+      const value = context.resolveReference(node.reference);
+      if (value === undefined) return formulaError("#REF!");
+      return typeof value === "number" ? finite(value) : value;
+    }
   }
+}
 
+function evaluateExpression(expression: FormulaNode, context: EvaluationContext): CellValue {
   // Walk the left spine iteratively so long sums don't overflow the call stack.
   const pending = [];
   let node: FormulaNode = expression;
@@ -72,20 +77,32 @@ export function evaluateFormula(expression: FormulaNode, context: EvaluationCont
     pending.push(node);
     node = node.type === "binary" ? node.left : node.operand;
   }
-  if (node.type === "error") return formulaError(node.code);
-  if (node.type === "range") return formulaError("#VALUE!");
-  let result = node.type === "number" ? finite(node.value) : numeric(evaluateFormula(node, context));
+  let result = evaluateLeaf(node, context);
   while (pending.length) {
-    if (typeof result !== "number") return result;
+    if (isFormulaError(result)) return result;
     const operation = pending.pop()!;
     if (operation.type === "unary") {
+      result = numeric(result);
+      if (typeof result !== "number") return result;
       if (operation.operator === "-") result = finite(-result);
       else if (operation.operator === "%") result = finite(result / 100);
+    } else if (isComparison(operation.operator)) {
+      const right = evaluateExpression(operation.right, context);
+      if (isFormulaError(right)) return right;
+      result = compare(operation.operator, result, right);
     } else {
+      result = numeric(result);
+      if (typeof result !== "number") return result;
       const right = numeric(evaluateFormula(operation.right, context));
       if (typeof right !== "number") return right;
       result = calculate(operation.operator, result, right);
     }
   }
   return result;
+}
+
+export function evaluateFormula(expression: FormulaNode, context: EvaluationContext): CellValue {
+  // A blank reference displays zero, but comparisons need the original blank.
+  const value = evaluateExpression(expression, context);
+  return expression.type === "reference" && value === null ? 0 : value;
 }
