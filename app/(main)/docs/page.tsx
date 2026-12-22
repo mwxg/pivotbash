@@ -133,7 +133,8 @@ export default function Docs() {
             ["Page Up / Page Down", "Move one screen up or down in the same column. Hold Shift to extend the selection, including with Home, Ctrl + Home, and Ctrl + End."],
             ["Ctrl + Space", "Select the entire column."],
             ["Shift + Space", "Select the entire row."],
-            ["Ctrl + A", "Select the entire worksheet."],
+            ["Ctrl + A", "Select the data region around the active cell. Press again to select the entire worksheet. If the selection already covers the region or the active cell is outside a region, the first press selects the entire worksheet."],
+            ["Ctrl + Shift + 8 / Ctrl + *", "Select only the current region, even on repeated presses. Blank rows and columns separate regions. Blank cells inside a region are included."],
           ]}
         />
         <ReferenceGroup

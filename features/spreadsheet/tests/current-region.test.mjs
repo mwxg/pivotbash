@@ -83,3 +83,27 @@ test("isolated data forms a one-cell region and formatting alone does not", () =
   assert.equal(currentRegion(grid, cell(0, 2)), null);
   assert.equal(currentRegion(grid, cell(1, 0)), null);
 });
+
+test("region detection follows edits that join or split blocks without moving the active cell", () => {
+  const grid = sheet(["1", "2", "", "3", "4"]);
+  const active = cell(0, 1);
+  const original = cellBounds(cell(0, 0), active);
+  const gap = grid.cells[0][2];
+  assert.equal(selectAllTarget(grid, active, original), "sheet");
+  grid.cells[0][2] = { ...gap, formula: "=A1", value: null };
+  const joined = cellBounds(cell(0, 0), cell(0, 4));
+  assert.deepEqual(selectAllTarget(grid, active, original), joined);
+  assert.deepEqual(currentRegion(grid, active), joined);
+  grid.cells[0][2] = gap;
+  assert.deepEqual(currentRegion(grid, active), original);
+  assert.deepEqual(active, cell(0, 1));
+});
+
+test("the region-only target stays fixed when Ctrl+A would expand a full column", () => {
+  const grid = sheet(["", "1", ""], ["", "2", ""], ["", "3", ""]);
+  const active = cell(1, 1);
+  const column = cellBounds(cell(0, 1), cell(2, 1));
+  assert.deepEqual(currentRegion(grid, active), column);
+  assert.equal(selectAllTarget(grid, active, column), "sheet");
+  assert.deepEqual(currentRegion(grid, active), column);
+});

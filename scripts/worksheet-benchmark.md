@@ -1,10 +1,12 @@
 # Worksheet selection benchmark
 
-Build with `npm run build`, then run `npm start`. Open a fresh /sandbox
+Build with `npm run build`, then run `npm start`. Open a fresh, empty /sandbox
 (50 rows by 26 columns) at 1280 × 800, 100% zoom. With A1 focused in
 the page, run worksheet-benchmark.mjs as a DevTools snippet. Reload
 between comparisons. Keep browser, machine and display settings fixed.
 
+Leave the worksheet empty so Ctrl+A selects the entire sheet on the first
+press. With data in A1, it can select just the current region instead.
 Each trial starts at A1, selects all for contractions, then sends 20
 Shift+Arrow events, one per animation frame. The script checks final
 selection counts and reports the median of three trials after a warmup.
