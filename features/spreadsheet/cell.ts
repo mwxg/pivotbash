@@ -51,6 +51,7 @@ export function resolveAlignment({ alignment, value }: Cell): Exclude<CellAlignm
 export function displayCellValue({ value, formula }: Cell): string {
   // Show the source while a formula has no calculated result.
   if (value === null) return formula ?? "";
+  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
   return typeof value === "object" ? value.code : String(value);
 }
 

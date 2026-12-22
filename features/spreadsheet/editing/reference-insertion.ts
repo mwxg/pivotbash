@@ -13,7 +13,8 @@ export function canInsertReference(draft: string, { start, end }: TextSelection)
   const before = draft.slice(0, start);
   const after = draft.slice(end).trimStart();
   // Do not join the inserted address to another operand or split a token.
-  if (after && !"+-*/^%),:".includes(after[0])) return false;
+  if (after && !"+-*/^%),:=<>".includes(after[0])) return false;
+  if (start === end && ["<=", ">=", "<>"].includes(draft.slice(start - 1, start + 1))) return false;
   if (after.startsWith(":") && before.trimEnd().endsWith(":")) return false;
 
   try {
